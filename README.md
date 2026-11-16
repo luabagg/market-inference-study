@@ -1,23 +1,44 @@
 # market-inference-study
 
-Protótipo de pitch para STC 1079 (Técnicas de Amostragem, UFSM). A **Fração** é uma empresa fictícia de pesquisa de mercado que estima consumo a partir de listas de compras feitas no app Cestinha. O produto vendido são estimativas com margem de erro, nunca dados individuais.
+Protótipo de pitch para STC 1079 (Técnicas de Amostragem, UFSM). A **Fração** é uma empresa fictícia que descreve as listas de compras do Cestinha e oferece cenários exploratórios de expansão entre cidades. Resultados usa toda a base do app; Expansão projeta comportamento sob hipóteses explícitas, sem prometer vendas ou representatividade da população.
 
 ```bash
 pnpm install
+pnpm data:cestinha # gera os arquivos uma vez, antes de iniciar o app
 pnpm dev          # http://localhost:3000
 pnpm test         # gabarito das apostilas + propriedades do simulador
 ```
 
 | Rota | O que tem |
 | --- | --- |
-| `/` | Landing page: mapa do Brasil no topo, o app Cestinha em "Como chega até você". Os números citados são calculados no build a partir da mesma base e do mesmo estudo da demo. |
-| `/app` | Demo para o cliente (Serra Azul Alimentos, fictícia, sem login): só resultados, sem seletores de amostragem. Linhas Reserva e Clássico por categoria, região e renda, tipos de loja e quem usa o app comparado com o RS. |
-| `/app/mapa` | Onde estão os usuários e quem foi sorteado no estudo. Clique numa cidade para aproximar. |
-| `/app/metodos` | Como sorteamos, em linguagem de cliente: o método recomendado, os outros um clique depois, prós e contras e o ajuste pelo Censo. |
-| `/fontes` | Todas as fontes de dados, de método e de mercado, e a lista do que é suposição. Vem de `src/mundo/sources.ts`. |
-| `/avancado` | Página da apresentação: uma seção por método (AAS, estratificada com três alocações, sistemática, HT), a comparação por EPA, o viés de cobertura e o laboratório livre. |
+| `/` | Landing page: estatísticas de toda a base do app e apresentação do cenário de expansão. |
+| `/precos` | Proposta comercial: acompanhamento por assinatura, estudo de expansão por projeto e próximos passos. Valores ainda em validação, sem contratação ou pagamento. |
+| `/app` | Redireciona para o mapa de clientes, a primeira tela da demonstração. |
+| `/app/resultados` | Estatísticas de marcas, seleção de várias cidades por checkboxes, perfil dos clientes por idade, escolaridade e zona e ranking das cinco cidades com mais famílias na categoria. |
+| `/app/expansao` | “Onde expandir”: triagem de cidades ainda não atendidas, usando uma referência onde a marca é oferecida. O destino selecionado apresenta uma proposta de pesquisa amostral local, ainda não realizada. |
+| `/app/mapa` | Entrada da demonstração: localização dos clientes por categoria e acesso à triagem de cidades. O mapa não distingue regiões intermediárias. |
+| `/app/metodos` | Resumo em três passos: resultados, triagem de cidades e pesquisa local proposta. Detalhes técnicos ficam recolhidos em um link separado. |
+| `/fontes` | Fontes dos dados públicos e aviso sobre os dados simulados. Vem de `src/mundo/sources.ts`. |
+| `/avancado` | Metodologia de expansão: cálculo na origem, projeção censitária, proposta de pesquisa local e limitações. A checagem exploratória em cidades atendidas fica recolhida. |
+| `/estudo-cestinha` | Estudo dos usuários do Cestinha, separado do produto: AAS, estratificada, sistemática, HT, comparação de métodos, viés de cobertura e laboratório livre. |
 
-Tudo o que a demo mostra sai de `src/sampling/study-plan.ts`: `STUDY` (estratos, alocação, n, confiança, semente) e `ANALYSIS` (repetições e perguntas da comparação). Mude ali e as páginas acompanham.
+O laboratório em `/estudo-cestinha` usa `src/sampling/study-plan.ts`: `STUDY` configura o exemplo estratificado e `ANALYSIS` controla as comparações. O painel comercial e a metodologia de expansão não dependem desse sorteio.
+
+As rotas de `/app`, `/avancado`, `/estudo-cestinha` e `/fontes` ficam no grupo `src/app/(workspace)/`. O layout compartilhado mantém o menu lateral durante a navegação, sem alterar os endereços públicos.
+
+## Resultados e expansão
+
+- `src/lib/consumption.ts` calcula a proporção de domicílios que listaram cada marca no trimestre. Cada domicílio conta uma vez, independentemente da quantidade de listas. Recortes com menos de 10 domicílios não têm percentuais publicados.
+- `src/lib/dashboard-data.ts` agrega os usuários por município e zona durante a geração. `src/lib/analysis.ts` carrega o painel pronto do arquivo.
+- Resultados usa os domicílios do app nas regiões atendidas pela empresa. O Cestinha continua tendo usuários no RS inteiro; o gerador só oferece Reserva e Clássico dentro da área configurada da Serra Azul.
+- `src/lib/city-results.ts` combina percentuais pelo número de domicílios de cada cidade e ordena o ranking pela quantidade de famílias na categoria. Se faltar um percentual publicado de uma cidade com usuários, a taxa combinada também não é publicada.
+- `src/lib/expansion.ts` calcula `taxa urbana na origem × domicílios urbanos no destino + taxa rural na origem × domicílios rurais no destino`. A taxa final divide esse total pelo número de domicílios do destino.
+- O ranking de expansão aplica esse cálculo às cidades ainda não atendidas pela empresa, sem usar o consumo observado dos destinos. “Mais famílias” ordena pelo total projetado; “Maior proporção” ordena pela taxa projetada. Cidades sem cobertura não recebem posição. O ranking de Resultados descreve apenas a atuação atual.
+- O MVP usa o Cestinha para sugerir onde pesquisar, não para comprovar demanda. Após escolher um destino, apresenta uma proposta de pesquisa amostral que inclua também não usuários do app. Cadastro, precisão, tamanho da amostra, questionário e tratamento da não resposta precisam ser definidos antes da coleta. O plano inicial é estratificação por zona urbana e rural, com alocação proporcional e sorteio dentro dos grupos; nenhuma pesquisa no destino foi executada.
+- `verifyExpansion` permanece disponível para checagens exploratórias com dados observados de cidades atendidas, explicadas em `/avancado`. A comparação usa a composição urbana e rural dos usuários do destino, não a composição censitária. Essa checagem não substitui a pesquisa local proposta.
+- Fora da área de atuação, zero registros da marca significa falta de oferta, não falta de interesse. Não usamos esse zero para validar a projeção de uma marca da empresa.
+- A expansão supõe comportamento igual por zona entre cidades e entre usuários e não usuários. Se uma zona presente no destino não tiver taxa publicável na origem, o cenário é bloqueado. Não usamos os comportamentos sintéticos dos não usuários para preencher dados ausentes.
+- A base de domicílios é a do Censo 2022, sem atualização populacional. A checagem do par escolhido não valida o modelo para todas as cidades ou para não usuários. O cenário não controla renda, preços, concorrência ou distribuição e estima domicílios que listariam a marca, não unidades vendidas ou faturamento.
 
 ## Posicionamento frente a concorrentes reais
 
@@ -27,7 +48,7 @@ Pesquisa rápida feita em nov/2026, só para orientar o pitch:
 - **Scanntech:** dados de venda capturados no caixa (ticket do PDV) de supermercados conectados ([Exame](https://exame.com/exame-in/a-startup-de-30-anos-que-esta-transformando-o-uso-de-dados-no-varejo)).
 - **Horus (Neogrid):** leitura de notas fiscais de compras no varejo ([Startupi](https://startupi.com.br/neogrid-investe-r-7-milhoes-em-startup-de-inteligencia-de-mercado-com-foco-em-dados/)).
 
-Todos medem a compra feita. A Fração mede a intenção, antes da compra, e por isso entra como complemento: a mesma pergunta respondida uma etapa antes. A diferença de método também conta: a Kantar usa um painel desenhado para representar a população, enquanto a base do Cestinha é um cadastro de quem instalou o app. A demo mostra como a amostragem probabilística funciona dentro desse cadastro e quanto do viés de cobertura o ajuste pelo Censo consegue tirar.
+Todos medem a compra feita. A Fração mede a intenção, antes da compra. A base do Cestinha é um cadastro de quem instalou o app, não um painel desenhado para representar todos os moradores. O painel descreve esse cadastro; a expansão apresenta uma hipótese de transferência entre cidades. O laboratório acadêmico demonstra amostragem e viés de cobertura separadamente.
 
 ## Unidades da pesquisa (Parte I, §1.2)
 
@@ -55,9 +76,9 @@ A base simulada (municípios e setores do IBGE, mercados, produtos e o gerador d
 O resto do app só monta entradas e lê saídas. `src/sampling/` recebe o motor como parâmetro (injeção simples, sem container):
 
 - `simulation.ts`: transforma a base em `Nh`, valores `y` e índices; pede ao motor sorteio, alocação e estimativa; compara com o parâmetro real.
-- `study.ts`: o estudo entregue ao cliente (plano em `src/sampling/study-plan.ts`): uma amostra AES de 1.500 usuários, com estratos = região intermediária × faixa de renda (24 estratos) e alocação proporcional, reaproveitada para todas as variáveis.
-- `methods.ts`: roda AAS, AES (proporcional, Neyman, igual) e sistemática com o mesmo n, nas três perguntas de `ANALYSIS`. Ordena os métodos pela variância exata do plano (conhecida porque a base é sintética) e mostra as repetições para comparar. A recomendação é o menor EPA médio: a proporcional (cerca de 0,89 da AAS). Neyman ganha só na pergunta usada para alocar (Café Reserva) e perde nas outras, e um teste garante que o estudo usa o método recomendado.
-- `coverage.ts`: viés de cobertura. O peso 1/π do HT corrige chances que o plano cria; não corrige quem instalou o app. O ajuste usa células região × porte da cidade com pesos do Censo (média de Hájek com `motor.ht.total` em cada célula). No Café Reserva e na compra do mês corrige perto de 40% da diferença; no gasto por compra passa do ponto. O resto vem de comportamentos que o Censo não mede.
+- `study.ts`: exemplo acadêmico estratificado, configurado em `src/sampling/study-plan.ts`, reaproveitado para todas as variáveis do exercício.
+- `methods.ts`: compara AAS, AES (proporcional, Neyman, igual) e sistemática com o mesmo n. A recomendação minimiza a razão média de erro quadrático em relação à AAS, sem impor um vencedor. Na sistemática com corte de registros, o erro inclui o viés do corte; a variância empírica das repetições não inclui esse termo.
+- `coverage.ts`: exercício de viés de cobertura. O peso 1/π do HT corrige chances do sorteio, não a adesão ao app. O ajuste por células região × porte ilustra uma tentativa de correção e seus limites; não é o cálculo do serviço de expansão.
 - `variables.ts`: o que se mede em um consumidor (y) e como formar estratos.
 
 ### Usar o seu motor
@@ -67,11 +88,67 @@ MOTOR=aluno pnpm test               # roda o gabarito contra src/estatistica/alu
 NEXT_PUBLIC_MOTOR=aluno pnpm dev    # app inteiro usando o seu motor
 ```
 
-A barra lateral do app mostra qual motor está ativo. Com o motor do aluno, as páginas da demo e a apresentação param na primeira função que ainda não existe e mostram a seção da apostila correspondente. A landing page usa sempre `referencia.ts`, para o pitch continuar no ar enquanto o seu motor está incompleto. Os testes de `motor.test.ts` vêm direto dos exemplos das apostilas (IC [8,432; 11,568], n = 697, Var = 0,3724, alocações 60/40, 55/45 e 71/29, m = 71, V̂₁ = 2,5 e V̂₂ = 0,75).
+Com o motor do aluno, o laboratório de amostragem para na primeira função ainda não implementada. A homepage, Resultados e Expansão não precisam desse motor. Os testes de `motor.test.ts` vêm dos exemplos resolvidos das apostilas.
 
 ## Dados
 
 A demo cobre só o **Rio Grande do Sul** (497 municípios), para cada cidade ter consumidores suficientes no mapa. A landing continua com o mapa do Brasil, que é a visão da empresa.
+
+### Gerar e carregar os arquivos
+
+O período da análise é definido em `src/mundo/periodo.ts`: `PERIODO.inicio` é a data inicial (`AAAA-MM-DD`) e `PERIODO.dias` é a duração, incluindo o primeiro dia. A configuração atual cobre 01/08/2026 a 29/10/2026 (90 dias). As datas das listas e os rótulos das telas usam essa configuração; os cálculos mensais consideram meses de 30 dias.
+
+Após alterar o período, execute `pnpm data:cestinha` novamente e reinicie o servidor. Em produção, refaça também o build.
+
+Execute `pnpm data:cestinha` para rodar `scripts/build-cestinha.ts`. O script usa a semente e os comportamentos de `src/mundo/population.ts` e grava:
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `data/generated/cestinha.json.gz` | Cadastros e todas as listas em colunas numéricas, incluindo os domicílios fora do app usados no exercício de viés. |
+| `public/data/population.json.gz` | Base consolidada dos domicílios; carregada inteira somente no laboratório acadêmico. |
+| `data/generated/dashboard.json` | Estatísticas e perfis já calculados para Resultados e Expansão. |
+| `data/generated/landing.json` | Números já calculados para a homepage. |
+| `public/data/maps/<categoria>.json.gz` | Coordenadas, município e quantidade de listas dos clientes daquela categoria. O mapa baixa apenas a categoria selecionada. |
+| `public/data/app-examples.json.gz` | Exemplos de cadastros e listas exibidos no laboratório, sem baixar a tabela bruta completa. |
+| `public/data/company.json.gz` | Nome do cenário ativo e regiões intermediárias do IBGE atendidas pela empresa. |
+
+O app não executa o gerador nem a consolidação. Os leitores do servidor ficam em `src/mundo/population-data.ts` e `src/lib/generated-data.ts`. O navegador carrega arquivos estáticos com `src/lib/load-generated.ts`, que descomprime gzip e reutiliza os downloads.
+
+Os arquivos gerados são locais e estão no `.gitignore`. Gere-os também no ambiente de deploy antes de `pnpm build`. Se mudar o gerador ou os dados públicos, execute `pnpm data:cestinha` novamente e reinicie o servidor; em produção, refaça o build. Arquivos ausentes geram uma mensagem com o comando, sem geração automática durante a navegação.
+
+### Cenários por região do IBGE
+
+`--regioes` recebe códigos de regiões **intermediárias**, separados por vírgula. `--cenario` nomeia os arquivos da apresentação:
+
+```bash
+pnpm data:cestinha --cenario serra --regioes 4307
+pnpm data:cestinha --cenario porto-alegre --regioes 4301 --arquivar
+pnpm data:cestinha --cenario sul-serra --regioes 4302,4307 --arquivar
+```
+
+| Código | Região intermediária |
+| --- | --- |
+| 4301 | Porto Alegre |
+| 4302 | Pelotas |
+| 4303 | Santa Maria |
+| 4304 | Uruguaiana |
+| 4305 | Ijuí |
+| 4306 | Passo Fundo |
+| 4307 | Caxias do Sul |
+| 4308 | Santa Cruz do Sul - Lajeado |
+
+O padrão é `serra`, com atuação na região de Caxias do Sul. Cada execução guarda a base bruta em `data/generated/scenarios/<cenario>/cestinha.json.gz`, os agregados na mesma pasta e os arquivos públicos em `public/data/scenarios/<cenario>/`. Sem `--arquivar`, também atualiza os arquivos ativos; com essa opção, só salva o cenário para comparação.
+
+Os cenários mantêm a mesma semente, cadastros, datas e lojas. A região muda a disponibilidade das marcas da Serra Azul, não quem são os usuários do Cestinha. O arquivo bruto registra `scenario` e `companyRegions`.
+
+Para trocar os arquivos ativos sem gerar novamente:
+
+```bash
+pnpm data:cenario porto-alegre
+pnpm data:cenario serra
+```
+
+Após trocar, reinicie o servidor e recarregue a página. No build de produção, gere novamente as páginas. A interface mostra a região e o nome do cenário ativo.
 
 | Camada | Origem | Arquivo |
 | --- | --- | --- |
@@ -84,7 +161,7 @@ A demo cobre só o **Rio Grande do Sul** (497 municípios), para cada cidade ter
 | 25.228 setores censitários com domicílios: um ponto dentro do setor, domicílios ocupados e situação urbana/rural | Censo 2022, agregados por setores (malha com atributos) | `src/mundo/ibge/setores.json` |
 | Grade de pontos do Brasil (landing) | IBGE, malha nacional e Censo | `src/mundo/ibge/brazil-dots.json` |
 | 3.371 mercados do RS (posição, nome, tipo) | © OpenStreetMap contributors, ODbL, via Overpass | `src/mundo/osm/stores.json` |
-| Cadastros e listas do app | sintético, semente fixa | `src/mundo/gerador/` (registrado em `src/mundo/population.ts`) |
+| Cadastros e listas do app | sintético, semente fixa | `data/generated/cestinha.json.gz`, gerado por `pnpm data:cestinha` |
 
 A lista completa, com links, está em `/fontes` (`src/mundo/sources.ts`). `pnpm data:ibge` baixa os dados do RS de novo; `pnpm data:dots` refaz a grade do Brasil; `pnpm data:stores` baixa os mercados do OpenStreetMap; `pnpm data:setores` baixa a malha de setores do Censo (55 MB, guardada em `.cache/`, fora do git) e resume em `setores.json`.
 
@@ -95,7 +172,7 @@ Os mercados são lojas reais: 188 atacarejos (tag `shop=wholesale` ou nome de re
 - **RS (população):** 100 mil domicílios sintéticos, um modelo em escala do estado distribuído pelos municípios conforme o Censo. Só serve para medir o viés de cobertura.
 - **Dados do app:** os cerca de 60 mil domicílios que usam o Cestinha e as cerca de 390 mil listas deles no trimestre (1º de agosto a 29 de outubro de 2026). Cada lista tem dia, valor, o mercado onde vai ser comprada e, para cada categoria acompanhada, a linha listada (Reserva, Clássico ou outra marca) e a quantidade.
 - **Cadastro (marco amostral):** uma linha por usuário, montada a partir das listas por `src/mundo/gerador/consolidar.ts`. Não é o RS: o app tem mais gente de Porto Alegre, das cidades ricas e jovem.
-- **Amostra:** os consumidores sorteados pelo plano. Cada um tem π e w = 1/π.
+- **Amostra do laboratório:** os consumidores sorteados pelo plano acadêmico. Cada um tem π e w = 1/π. Os resultados comerciais usam todos os usuários.
 - **Listas:** observações. A unidade amostral é o consumidor, não a lista.
 - **Cliente B2B:** a Serra Azul Alimentos, fictícia, com uma linha premium (Reserva) e uma de preço acessível (Clássico) em cada categoria (`src/mundo/products.ts`).
 
@@ -138,12 +215,11 @@ Para cada domicílio, o gerador sorteia, em ordem:
 - Os estimadores, variâncias e ICs seguem as apostilas: z = 1,645 / 1,96 / 2,576, correção finita, proporção na AAS com (N−n)/(N−1) · p̂(1−p̂)/(n−1).
 - Na AES, cada estrato precisa de mₕ ≥ 2 para calcular s²ₕ. A alocação garante isso e arredonda pelos maiores restos.
 - Neyman usa Sₕ calculado na base inteira. Num estudo real viria de uma onda anterior ou de um piloto.
-- No painel, quebras por uma variável usam a união dos estratos daquele grupo, então continuam sendo estimativas AES exatas (não há estimação por domínio).
+- No painel comercial, o filtro de cidades usa todos os usuários do grupo, sem pesos amostrais. O perfil dos clientes mostra idade, escolaridade e zona. A restrição de tamanho dos grupos é de publicação, não de cálculo de variância.
 - Na sistemática, a lista de consumidores é ordenada de norte a sul. Se N não é múltiplo de n, as últimas N − nk unidades ficam fora para valer N = nk, como na apostila.
 - O hábito observado pode diferir do hábito do comportamento: quem compra por mês mas fez 5 listas no trimestre aparece como quinzenal. É o mesmo erro de medida que um app real teria.
 - Lista é intenção de compra, não compra realizada. Estratificação e pesos corrigem a composição dentro do cadastro, não a cobertura; o ajuste pelo Censo corrige só a parte que vem de onde as pessoas moram.
-- No painel "Quem usa o Cestinha", só "Onde moram" compara com o Censo de verdade. Idade, renda e zona do lado do RS vêm do modelo da demo.
 
 ## Stack
 
-Next.js 16 (App Router) + TypeScript + Tailwind 4, d3-geo e topojson-client para o mapa em canvas, Recharts no histograma do laboratório, Vitest nos testes. Não há backend: os números das páginas são calculados no build (`src/lib/analysis.ts`) e os mapas geram a base no navegador.
+Next.js 16 (App Router) + TypeScript + Tailwind 4, d3-geo e topojson-client para o mapa em canvas, Recharts no histograma do laboratório, Vitest nos testes. Não há banco de dados: o script gera os arquivos, o servidor lê os agregados e os mapas carregam snapshots estáticos por categoria.

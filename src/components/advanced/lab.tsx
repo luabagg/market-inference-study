@@ -5,7 +5,7 @@ import { type Confianca, motor } from "@/estatistica";
 import { MUNICIPALITIES } from "@/mundo/geography";
 import { distanceKm, STORE_ATTRIBUTION, STORE_TYPES, STORES, type StoreType } from "@/mundo/stores";
 import { STUDY } from "@/sampling/study-plan";
-import { BEHAVIORS, type Consumer, getPopulation, ZONES } from "@/mundo/population";
+import { BEHAVIORS, type Consumer, ZONES } from "@/mundo/population";
 import { brl, brlExact, int, num, pct, pp } from "@/lib/format";
 import {
   DESIGNS,
@@ -24,9 +24,7 @@ import { RepetitionChart } from "./repetition-chart";
 const REPETITIONS = 500;
 
 /** Free-form simulator for the live presentation: any variable, design, strata and n. */
-export function SamplingLab() {
-  const units = useMemo(() => getPopulation(), []);
-
+export function SamplingLab({ units }: { units: Consumer[] }) {
   const [config, setConfig] = useState<SimulationConfig>({
     variable: "ticket",
     design: "aes-igual",

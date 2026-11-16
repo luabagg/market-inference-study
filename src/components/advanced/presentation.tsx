@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motor } from "@/estatistica";
-import { BiasSection } from "@/components/app/methods-view";
+import { BiasSection } from "./bias-section";
 import { Segmented } from "@/components/app/ui";
 import { spreadDomain } from "@/components/app/spread-strip";
-import { getPopulation, getStatePopulation } from "@/mundo/population";
+import type { Consumer } from "@/mundo/population";
+import type { AppDataExample } from "@/mundo/generated-types";
+import { loadGeneratedJson } from "@/lib/load-generated";
 import { STUDY } from "@/sampling/study-plan";
 import type { MethodsData } from "@/lib/analysis";
 import { int, num, pct } from "@/lib/format";
@@ -25,10 +27,32 @@ const ALLOCATION_FORMULA: Record<Allocation, string> = {
   "aes-igual": "igual:         mₕ = m / H",
 };
 
-/** The presentation page: the statistics the client never sees, one method per section. */
+/** Compares sampling methods in a teaching experiment separate from the commercial dashboard. */
 export function Presentation({ data }: { data: MethodsData }) {
-  const frame = useMemo(() => getPopulation(), []);
-  const state = useMemo(() => getStatePopulation(), []);
+  const [loaded, setLoaded] = useState<{ state: Consumer[]; examples: AppDataExample[] } | null>(null);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      loadGeneratedJson<Consumer[]>("/data/population.json.gz"),
+      loadGeneratedJson<AppDataExample[]>("/data/app-examples.json.gz"),
+    ]).then(
+      ([state, examples]) => { if (active) setLoaded({ state, examples }); },
+      () => { if (active) setError(true); },
+    );
+    return () => { active = false; };
+  }, [retry]);
+  if (error) return <div role="alert" className="space-y-3 text-[14px] text-slate">
+    <p>Não foi possível carregar os arquivos do laboratório.</p>
+    <button type="button" onClick={() => { setError(false); setRetry((value) => value + 1); }} className="rounded-md border border-line px-4 py-2">Tentar novamente</button>
+  </div>;
+  if (!loaded) return <p role="status" className="text-[14px] text-slate">Carregando a base do laboratório…</p>;
+  return <LoadedPresentation data={data} state={loaded.state} examples={loaded.examples} />;
+}
+
+function LoadedPresentation({ data, state, examples }: { data: MethodsData; state: Consumer[]; examples: AppDataExample[] }) {
+  const frame = useMemo(() => state.filter((user) => user.usesApp), [state]);
   const [allocation, setAllocation] = useState<Allocation>("aes-proporcional");
   const headline = data.comparison[0];
   const domain = spreadDomain(headline.results.map((r) => r.estimates), headline.truth);
@@ -40,7 +64,7 @@ export function Presentation({ data }: { data: MethodsData }) {
         <dl className="grid gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3">
           <Tier label="População" value={`${int(data.stateHouseholds)} domicílios`} note="Modelo do RS em escala, distribuído pelos municípios conforme o Censo." />
           <Tier label="Cadastro (o que dá para sortear)" value={`N = ${int(data.N)} usuários`} note="Quem usa o Cestinha. É daqui que sai toda amostra." />
-          <Tier label="Amostra" value={`n = ${int(data.n)}`} note={`Pergunta principal: ${headline.label.toLowerCase()}.`} />
+          <Tier label="Amostra do exercício" value={`n = ${int(data.n)}`} note={`Pergunta principal: ${headline.label.toLowerCase()}.`} />
         </dl>
         <p className="mt-6 max-w-[760px] text-[15px] leading-relaxed text-slate">
           Como a base é simulada, o valor real de cada pergunta é conhecido: {pct(headline.truth)} dos usuários listaram Café Reserva.
@@ -50,7 +74,7 @@ export function Presentation({ data }: { data: MethodsData }) {
         <div className="mt-8 space-y-6">
           <EconomyPanel />
           <BehaviorPanel state={state} frame={frame} />
-          <AppDataPanel />
+          <AppDataPanel examples={examples} users={frame.length} />
         </div>
       </Section>
 
@@ -153,13 +177,13 @@ export function Presentation({ data }: { data: MethodsData }) {
       </Section>
 
       <Section id="laboratorio" title="Laboratório">
-        <SamplingLab />
+        <SamplingLab units={frame} />
       </Section>
     </div>
   );
 }
 
-function HorvitzThompson({ units, n }: { units: ReturnType<typeof getPopulation>; n: number }) {
+function HorvitzThompson({ units, n }: { units: Consumer[]; n: number }) {
   // Equal allocation gives very different π across strata, which is when the weights matter most.
   const result = useMemo(() => {
     const prepared = prepareSimulation(motor, units, {
@@ -226,9 +250,10 @@ function Comparison({ data }: { data: MethodsData }) {
   return (
     <div>
       <p className="max-w-[760px] text-[15px] leading-relaxed text-slate">
-        EPA = variância do método ÷ variância da AAS com o mesmo n. Abaixo de 1, o método erra menos que a AAS. O EPA exato vem da base
-        inteira; o das repetições é o que a turma veria sorteando {int(data.repetitions)} vezes. Como a mesma amostra responde todas as
-        perguntas, a recomendação usa a média.
+        Comparamos o erro quadrático médio do método com a variância da AAS de mesmo n. Para os planos não viesados,
+        essa razão é o EPA. Na sistemática com corte de registros, ela inclui também o viés do corte.
+        A coluna das repetições mostra apenas a razão de variâncias empíricas em {int(data.repetitions)} sorteios,
+        por isso pode diferir da razão exata. A recomendação usa a média das razões exatas entre perguntas.
       </p>
       <div className="mt-6 overflow-x-auto rounded-xl border border-line bg-white">
         <table className="tabular w-full min-w-[760px] text-[13px]">
@@ -240,7 +265,7 @@ function Comparison({ data }: { data: MethodsData }) {
                   {q.label}
                 </th>
               ))}
-              <th className="px-5 py-3 font-medium">EPA médio</th>
+              <th className="px-5 py-3 font-medium">Razão média de erro</th>
             </tr>
           </thead>
           <tbody>
@@ -248,7 +273,7 @@ function Comparison({ data }: { data: MethodsData }) {
               <tr key={design} className={`border-b border-hairline text-right last:border-0 ${design === data.recommended ? "bg-brand-soft/60" : ""}`}>
                 <td className="px-5 py-3 text-left">
                   <div className="font-medium">{methodCopy(design, ctx).technical}</div>
-                  {design === data.recommended && <div className="text-[12px] text-brand-strong">recomendado e usado no estudo</div>}
+                  {design === data.recommended && <div className="text-[12px] text-brand-strong">menor erro médio no exercício</div>}
                 </td>
                 {data.comparison.map((q) => (
                   <td key={q.variable} className="py-3 pl-3">
@@ -265,8 +290,9 @@ function Comparison({ data }: { data: MethodsData }) {
         </table>
       </div>
       <p className="mt-4 max-w-[760px] text-[14px] leading-relaxed text-slate">
-        Neyman ganha na pergunta usada para alocar e perde nas outras. Na sistemática, o V̂₁ supõe ordem aleatória; com a lista ordenada de
-        norte a sul, a cobertura dos intervalos se afasta dos 95%. A alocação igual serve para comparar estratos, não para o total.
+        Neyman usa a dispersão do Café Reserva para alocar, então não é necessariamente a melhor opção para outras perguntas.
+        Na sistemática, o V̂₁ supõe ordem aleatória; ordenar a lista e excluir registros pode afetar a cobertura.
+        A alocação igual prioriza a presença de estratos pequenos e pode aumentar o erro do total.
       </p>
     </div>
   );

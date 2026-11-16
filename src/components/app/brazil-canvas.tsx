@@ -8,6 +8,7 @@ import { MUNICIPALITIES, type Municipality } from "@/mundo/geography";
 import type { Consumer } from "@/mundo/population";
 import { STORE_TYPES, STORES, type StoreType } from "@/mundo/stores";
 import { brl, int, pct } from "@/lib/format";
+import { drawHeatmap } from "./heatmap";
 
 export const STRATUM_COLORS = ["#0a7c5a", "#2f6fde", "#e2873a", "#9a4fc4", "#d64575", "#1f9fb4", "#a07a10", "#5b6b7f"];
 
@@ -70,12 +71,6 @@ export const basemapLegend = (basemap: Basemap) => {
   };
 };
 
-// Borders between IBGE intermediate regions are drawn thicker than municipal ones.
-const regionOf = (geometry: { properties?: unknown }) => {
-  const index = MUNICIPALITY_BY_CODE.get(Number((geometry.properties as { codarea: string }).codarea));
-  return index === undefined ? "" : MUNICIPALITIES[index].region;
-};
-
 let meshPromise: Promise<Mesh> | undefined;
 const loadMesh = () => (meshPromise ??= fetch("/geo/rs-municipios.topo.json").then((r) => r.json() as Promise<Mesh>));
 
@@ -106,14 +101,20 @@ export function BrazilCanvas({
   showStores,
   onHover,
   sampleColor,
+  unitLabel = "Usuários do app",
+  heatmap = false,
+  storeColor,
 }: {
-  units: Consumer[];
+  units: Pick<Consumer, "municipality" | "lon" | "lat">[];
   sample: SampledPoint[];
   basemap: Basemap;
   showStores: boolean;
   onHover: (hit: { point: SampledPoint; x: number; y: number } | null) => void;
   /** One color and one size for every sampled dot, instead of stratum colors and weight-sized dots. */
   sampleColor?: string;
+  unitLabel?: string;
+  heatmap?: boolean;
+  storeColor?: string;
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLCanvasElement>(null);
@@ -141,7 +142,6 @@ export function BrazilCanvas({
     const municipalities = topology.objects[Object.keys(topology.objects)[0]];
     return {
       municipalities: feature(topology, municipalities),
-      regions: mesh(topology, municipalities, (a, b) => regionOf(a) !== regionOf(b)),
       outline: mesh(topology, municipalities, (a, b) => a === b),
     };
   }, [topology]);
@@ -177,7 +177,6 @@ export function BrazilCanvas({
     });
     return {
       municipalities,
-      regions: new Path2D(toPath(shapes.regions) ?? ""),
       outline: new Path2D(toPath(shapes.outline) ?? ""),
     };
   }, [view, shapes]);
@@ -202,9 +201,6 @@ export function BrazilCanvas({
       context.lineWidth = 0.6 / zoom.k;
       paths.municipalities.forEach((m) => context.stroke(m.path));
     }
-    context.strokeStyle = "#ffffff";
-    context.lineWidth = 1.2 / zoom.k;
-    context.stroke(paths.regions);
     context.strokeStyle = "#9fb0c2";
     context.lineWidth = 0.8 / zoom.k;
     context.stroke(paths.outline);
@@ -216,6 +212,10 @@ export function BrazilCanvas({
     }
 
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    if (heatmap) {
+      drawHeatmap(context, projected.map(([x, y]) => [x * zoom.k + zoom.x, y * zoom.k + zoom.y] as const), view.width, view.height);
+      return;
+    }
     context.fillStyle = "rgba(11, 31, 51, 0.16)";
     const size = 1 + Math.log2(zoom.k) * 0.6;
     projected.forEach(([bx, by]) => {
@@ -224,7 +224,7 @@ export function BrazilCanvas({
       if (x < 0 || y < 0 || x > view.width || y > view.height) return;
       context.fillRect(x - size / 2, y - size / 2, size, size);
     });
-  }, [view, paths, projected, basemap, zoom, focus]);
+  }, [view, paths, projected, basemap, zoom, focus, heatmap]);
 
   // Sample layer.
   useEffect(() => {
@@ -253,14 +253,14 @@ export function BrazilCanvas({
         const x = bx * zoom.k + zoom.x;
         const y = by * zoom.k + zoom.y;
         if (x < 0 || y < 0 || x > view.width || y > view.height) return;
-        context.fillStyle = STORE_COLORS[STORES[i].type];
+        context.fillStyle = storeColor ?? STORE_COLORS[STORES[i].type];
         context.strokeStyle = "#ffffff";
         context.lineWidth = 0.8;
         context.fillRect(x - size / 2, y - size / 2, size, size);
         context.strokeRect(x - size / 2, y - size / 2, size, size);
       });
     }
-  }, [view, sample, projected, zoom, showStores, projectedStores, sampleColor]);
+  }, [view, sample, projected, zoom, showStores, projectedStores, sampleColor, storeColor]);
 
   const animateTo = (target: Zoom) => {
     if (!view) return;
@@ -416,7 +416,7 @@ export function BrazilCanvas({
         </div>
       )}
       <canvas ref={baseRef} className="absolute inset-0 h-full w-full" />
-      <canvas ref={dotsRef} className="absolute inset-0 h-full w-full" role="img" aria-label="Mapa do Rio Grande do Sul com os consumidores sorteados" />
+      <canvas ref={dotsRef} className="absolute inset-0 h-full w-full" role="img" aria-label={heatmap ? "Mapa de calor dos clientes por categoria. Pontos pretos indicam mercados." : sample.length > 0 ? "Mapa do Rio Grande do Sul com os consumidores sorteados" : "Mapa dos domicílios do Cestinha no Rio Grande do Sul"} />
 
       {hoveredStore && (
         <div
@@ -452,7 +452,7 @@ export function BrazilCanvas({
             <div>
               <div className="text-[14px] font-medium text-ink">{focusStats.municipality.name}</div>
               <div className="text-muted">
-                {focusStats.municipality.regionName} · {int(focusStats.municipality.population)} hab. (Censo 2022)
+                {int(focusStats.municipality.population)} hab. (Censo 2022)
               </div>
             </div>
             <button onClick={reset} className="text-muted hover:text-ink" aria-label="Fechar e voltar ao estado">
@@ -468,10 +468,12 @@ export function BrazilCanvas({
             <dd className="text-right">{pct(focusStats.municipality.ruralShare, 0)}</dd>
             {units.length > 0 && (
               <>
-                <dt className="text-muted">Usuários do app</dt>
+                <dt className="text-muted">{unitLabel}</dt>
                 <dd className="text-right">{int(focusStats.inFrame)}</dd>
-                <dt className="text-muted">Sorteados</dt>
-                <dd className="text-right font-medium">{int(focusStats.inSample)}</dd>
+                {sample.length > 0 && <>
+                  <dt className="text-muted">Sorteados</dt>
+                  <dd className="text-right font-medium">{int(focusStats.inSample)}</dd>
+                </>}
               </>
             )}
           </dl>

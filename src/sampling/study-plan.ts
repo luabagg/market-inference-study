@@ -1,10 +1,6 @@
 /**
- * Study configuration. Everything the demo shows comes from these two objects:
- * change a value here and every page follows (no selectors in the UI).
- *
- * STUDY is the study the demo client bought: one stratified sample of the app's
- * users in Rio Grande do Sul, drawn once and reused for every question.
- * ANALYSIS controls the method comparison and the coverage-bias check.
+ * Configures the academic sampling experiment, method comparison and coverage-bias check.
+ * The commercial dashboard and city-expansion scenario do not draw samples from this plan.
  */
 import type { Confianca, RegraAlocacao } from "@/estatistica";
 import type { StratifierId, VariableId } from "@/sampling/variables";
@@ -28,7 +24,6 @@ export const STUDY: StudyPlan = {
   title: "Linhas Reserva e Clássico no RS",
   targetLabel: "Domicílios que usam o Cestinha no RS",
   strata: ["region", "income"],
-  // Proportional wins the comparison in /app/metodos: lowest average variance across the questions below.
   allocation: "proporcional",
   allocationVariable: "premium:cafe",
   sampleSize: 1500,

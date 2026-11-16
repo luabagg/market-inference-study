@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { PRODUCTS } from "@/mundo/products";
+import { PERIODO } from "@/mundo/periodo";
+import { REGIONS } from "@/mundo/geography";
 import { STORES } from "@/mundo/stores";
 import { altaRenda, familiaRural, jovemDeCapital } from "./comportamentos";
 import { consolidar, frequenciaObservada } from "./consolidar";
@@ -8,7 +10,7 @@ import type { Comportamento } from "./tipos";
 
 const gerar = (semente: number, ...comportamentos: Comportamento[]) =>
   comportamentos
-    .reduce((g, c) => g.adicionarComportamento(c), new GeradorDePopulacao({ semente, tamanho: 3000 }))
+    .reduce((g, c) => g.adicionarComportamento(c), new GeradorDePopulacao({ semente, tamanho: 3000, regioesAtendidas: Object.keys(REGIONS) }))
     .gerar();
 
 const base = (semente: number, ...comportamentos: Comportamento[]) => {
@@ -19,6 +21,23 @@ const base = (semente: number, ...comportamentos: Comportamento[]) => {
 const proporcao = <T>(itens: T[], teste: (item: T) => boolean) => itens.filter(teste).length / itens.length;
 
 describe("GeradorDePopulacao", () => {
+  test("a região de atuação muda a oferta da marca sem trocar os cadastros ou as datas das listas", () => {
+    const scenario = (regioesAtendidas: string[]) => [familiaRural, jovemDeCapital, altaRenda].reduce(
+      (generator, behavior) => generator.adicionarComportamento(behavior),
+      new GeradorDePopulacao({ semente: 81, tamanho: 3000, regioesAtendidas }),
+    ).gerar();
+    const serra = scenario(["4307"]);
+    const capital = scenario(["4301"]);
+    expect(serra.cadastros).toEqual(capital.cadastros);
+    expect(serra.listas.dia).toEqual(capital.listas.dia);
+    expect(serra.listas.loja).toEqual(capital.listas.loja);
+    const state = consolidar(serra.cadastros, serra.listas);
+    const hasBrand = (user: (typeof state)[number]) => PRODUCTS.some((product) => user.listed[product.id].premium || user.listed[product.id].popular);
+    expect(state.some((user) => user.region === "4307" && hasBrand(user))).toBe(true);
+    expect(state.filter((user) => user.region !== "4307").every((user) => !hasBrand(user))).toBe(true);
+    expect(consolidar(capital.cadastros, capital.listas).filter((user) => user.region !== "4301").every((user) => !hasBrand(user))).toBe(true);
+  });
+
   test("a mesma semente gera os mesmos dados do app, e outra semente gera outros", () => {
     const a = gerar(1, familiaRural, jovemDeCapital);
     expect(gerar(1, familiaRural, jovemDeCapital)).toEqual(a);
@@ -30,10 +49,11 @@ describe("GeradorDePopulacao", () => {
     expect(new Set(cadastros.map((c) => c.comportamento))).toEqual(new Set([jovemDeCapital.id, altaRenda.id]));
   });
 
-  test("toda pessoa tem ao menos uma lista e as listas ficam dentro do trimestre", () => {
+  test("toda pessoa tem ao menos uma lista e as listas ficam dentro do período configurado", () => {
     const { cadastros, listas } = gerar(4, familiaRural, jovemDeCapital);
     expect(new Set(listas.consumidor).size).toBe(cadastros.length);
-    expect(Math.max(...listas.dia)).toBeLessThan(90);
+    expect(Math.min(...listas.dia)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...listas.dia)).toBeLessThan(PERIODO.dias);
     expect(listas.item.length).toBe(listas.quantidade * PRODUCTS.length);
   });
 
@@ -73,7 +93,25 @@ describe("GeradorDePopulacao", () => {
 });
 
 describe("consolidar", () => {
-  test("o hábito observado vem da quantidade de listas no trimestre", () => {
+  test("alterar a duração atualiza os dias gerados, o gasto mensal e o hábito observado", () => {
+    const diasOriginais = PERIODO.dias;
+    try {
+      PERIODO.dias = 360;
+      const { cadastros, listas } = gerar(8, altaRenda);
+      expect(Math.max(...listas.dia)).toBeGreaterThan(255);
+      expect(Math.max(...listas.dia)).toBeLessThan(360);
+      const primeiro = consolidar(cadastros, listas)[0];
+      const total = Array.from(listas.valor.subarray(0, primeiro.lists)).reduce((sum, value) => sum + value, 0);
+      expect(primeiro.monthlySpend).toBeCloseTo(total / 12, 1);
+      expect(frequenciaObservada(12)).toBe("mensal");
+      expect(frequenciaObservada(24)).toBe("quinzenal");
+      expect(frequenciaObservada(48)).toBe("semanal");
+    } finally {
+      PERIODO.dias = diasOriginais;
+    }
+  });
+
+  test("o hábito observado vem da taxa de listas no período", () => {
     expect(frequenciaObservada(3)).toBe("mensal");
     expect(frequenciaObservada(6)).toBe("quinzenal");
     expect(frequenciaObservada(12)).toBe("semanal");

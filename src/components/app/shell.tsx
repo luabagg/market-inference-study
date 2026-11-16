@@ -4,14 +4,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "@/components/logo";
-import { STATE_NAME } from "@/mundo/geography";
 import { ORGANIZATION } from "@/mundo/products";
-import { STUDY } from "@/sampling/study-plan";
 
 const NAV = [
-  { href: "/app", label: "Resultados", icon: "M3 13h4v8H3zM10 8h4v13h-4zM17 3h4v18h-4z" },
-  { href: "/app/mapa", label: "Onde estão os usuários", icon: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zm0 0v14m6-12v14" },
-  { href: "/app/metodos", label: "Como sorteamos", icon: "M4 6h16M4 12h10M4 18h6" },
+  { href: "/app/resultados", label: "Resultados", icon: "M3 13h4v8H3zM10 8h4v13h-4zM17 3h4v18h-4z" },
+  { href: "/app/mapa", label: "Onde seus clientes estão", icon: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zm0 0v14m6-12v14" },
+  { href: "/app/expansao", label: "Onde expandir", icon: "M4 18 10 12l4 4 6-12M14 4h6v6" },
+];
+
+const SUPPORT_NAV = [
+  { href: "/app/metodos", label: "Metodologia" },
+  { href: "/avancado", label: "Cálculos, hipóteses e limites" },
+  { href: "/estudo-cestinha", label: "Estudo dos usuários do Cestinha" },
+  { href: "/fontes", label: "Fontes dos dados" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -50,7 +55,7 @@ function Sidebar() {
           </Link>
         </div>
         <OrganizationCard />
-        <nav className="mt-4 space-y-0.5 px-3">
+        <nav aria-label="Menu principal" className="mt-4 space-y-0.5 px-3">
           {NAV.map((item) => {
             const active = pathname === item.href;
             return (
@@ -68,20 +73,15 @@ function Sidebar() {
             );
           })}
         </nav>
-        <div className="mt-auto border-t border-line p-5 text-[12px] leading-relaxed text-muted">
-          <Link href="/avancado" className="block font-medium text-ink hover:text-brand">
-            Página da apresentação ›
-          </Link>
-          <Link href="/fontes" className="mb-3 block font-medium text-ink hover:text-brand">
-            Fontes dos dados ›
-          </Link>
-          Motor estatístico:{" "}
-          <code className="rounded bg-canvas px-1 py-0.5 font-mono text-[11px] text-ink">
-            {process.env.NEXT_PUBLIC_MOTOR === "aluno" ? "aluno.ts" : "referencia.ts"}
-          </code>
-          <br />
-          Troque em <code className="font-mono text-[11px]">src/estatistica/index.ts</code>
-        </div>
+        <nav aria-label="Documentação e estudos" className="mt-auto space-y-2 border-t border-line p-5 text-[12px] leading-relaxed">
+          {SUPPORT_NAV.map((item) => (
+            <Link key={item.href} href={item.href} onClick={() => setOpen(false)}
+              aria-current={pathname === item.href ? "page" : undefined}
+              className={`block font-medium hover:text-brand ${pathname === item.href ? "text-brand" : "text-ink"}`}>
+              {item.label} ›
+            </Link>
+          ))}
+        </nav>
       </aside>
     </>
   );
@@ -90,13 +90,14 @@ function Sidebar() {
 function OrganizationCard() {
   return (
     <div className="px-3">
-      <div className="rounded-lg border border-ink/15 bg-canvas px-3 py-2.5">
-        <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-sample" />
-          <span className="text-[14px] font-medium">{ORGANIZATION.name}</span>
+      <div className="flex items-center gap-3 rounded-lg border border-line px-3 py-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#eaf0fa] text-[#28528c]" aria-hidden>
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="m3 21 8-14 5 9 3-5 6 10H3Z" fill="currentColor" />
+            <path d="m8.5 11.5 2.5-4.5 3 5.5-3-1.5-2.5.5Z" fill="white" />
+          </svg>
         </div>
-        <div className="mt-0.5 pl-4 text-[12px] text-muted">{STUDY.title}</div>
-        <div className="pl-4 text-[12px] text-muted">Base: app Cestinha, {STATE_NAME}</div>
+        <span className="text-[14px] leading-snug font-medium">{ORGANIZATION.name}</span>
       </div>
     </div>
   );

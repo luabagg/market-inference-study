@@ -1,44 +1,61 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { motor } from "@/estatistica";
-import { MUNICIPALITIES } from "@/mundo/geography";
-import { AGES, getPopulation, INCOME_BANDS } from "@/mundo/population";
-import { distanceKm, STORE_ATTRIBUTION, STORE_TYPES, STORES, type StoreType } from "@/mundo/stores";
-import { STUDY } from "@/sampling/study-plan";
-import { int, num } from "@/lib/format";
-import { runStudy } from "@/sampling/study";
-import { BASEMAP_LABELS, type Basemap, BrazilCanvas, basemapLegend, type SampledPoint, STORE_COLORS } from "./brazil-canvas";
-import { Segmented, Toggle } from "./ui";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import type { MapCustomer } from "@/mundo/generated-types";
+import type { DashboardData } from "@/lib/analysis";
+import { PRODUCTS, productById, type ProductId } from "@/mundo/products";
+import { PERIODO_LABEL } from "@/mundo/periodo";
+import { loadGeneratedJson } from "@/lib/load-generated";
+import { int } from "@/lib/format";
+import { BrazilCanvas } from "./brazil-canvas";
+import { HEATMAP_COLORS } from "./heatmap";
 
-const SAMPLE_COLOR = "#ff6b35";
-
-/** Where the app's users live and who was drawn for the study. */
+/** Displays households that listed the company's brands in the selected category. */
 export function UsersMap() {
-  const units = useMemo(() => getPopulation(), []);
-  const sample = useMemo(() => runStudy(motor, units, STUDY).sample, [units]);
-  const cities = useMemo(() => new Set(units.map((c) => c.municipality)).size, [units]);
-  const [showStores, setShowStores] = useState(false);
-  const [basemap, setBasemap] = useState<Basemap>("nenhum");
-  const legend = basemapLegend(basemap);
-  const [hover, setHover] = useState<{ point: SampledPoint; x: number; y: number } | null>(null);
-  const hovered = hover ? units[hover.point.unit] : null;
+  const [productId, setProductId] = useState<ProductId>("cafe");
+  const [loaded, setLoaded] = useState<{ product: ProductId; units: MapCustomer[]; company?: DashboardData["company"]; error?: string } | null>(null);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      loadGeneratedJson<MapCustomer[]>(`/data/maps/${productId}.json.gz`),
+      loadGeneratedJson<DashboardData["company"]>("/data/company.json.gz"),
+    ]).then(
+      ([units, company]) => { if (active) setLoaded({ product: productId, units, company }); },
+      () => { if (active) setLoaded({ product: productId, units: [], error: "Não foi possível carregar os dados do mapa." }); },
+    );
+    return () => { active = false; };
+  }, [productId, retry]);
+  const ready = loaded?.product === productId;
+  const units = ready ? loaded.units : [];
+  const product = productById(productId);
 
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-[26px] font-medium tracking-[-0.03em]">Onde estão os usuários</h1>
+        <h1 className="text-[26px] font-medium tracking-[-0.03em]">Onde seus clientes estão</h1>
         <p className="mt-1 max-w-[720px] text-[14px] leading-relaxed text-slate">
-          Cada ponto cinza é um domicílio que usa o Cestinha. Os laranja são os {int(sample.length)} sorteados para o estudo. Clique
-          numa cidade para aproximar.
+          O mapa de calor mostra a concentração de famílias que listaram {product.premium} ou {product.value} no Cestinha.
+          Os pontos pretos são mercados. Clique em uma cidade para ver de perto.
         </p>
+        {loaded?.company && <p className="mt-3 text-[13px] font-medium text-brand">
+          Atuação atual: {loaded.company.regionLabels.join(", ")} · Cenário {loaded.company.scenario}
+        </p>}
       </header>
+
+      <div className="flex flex-wrap gap-2" aria-label="Categoria dos clientes">
+        {PRODUCTS.map((item) => <button key={item.id} type="button" onClick={() => setProductId(item.id)} aria-pressed={item.id === productId}
+          className={`rounded-full border px-3 py-1 text-[13px] font-medium transition ${item.id === productId ? "border-ink bg-ink text-white" : "border-line bg-white text-slate hover:border-ink/30"}`}>
+          {item.name}
+        </button>)}
+      </div>
 
       <dl className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3">
         {[
-          ["Usuários no RS", int(units.length)],
-          ["Cidades com usuários", `${int(cities)} de ${int(MUNICIPALITIES.length)}`],
-          ["Sorteados no estudo", int(sample.length)],
+          ["Famílias nesta categoria", ready && !loaded.error ? int(units.length) : "—"],
+          ["Listas desses clientes", ready && !loaded.error ? int(units.reduce((sum, user) => sum + user.lists, 0)) : "—"],
+          ["Período analisado", PERIODO_LABEL],
         ].map(([label, value]) => (
           <div key={label} className="bg-white px-5 py-4">
             <dt className="text-[12px] text-muted">{label}</dt>
@@ -49,66 +66,38 @@ export function UsersMap() {
 
       <section className="overflow-hidden rounded-xl border border-line bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3 text-[12px] text-slate">
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <div className="flex items-center gap-2">
+              <span>Concentração de clientes</span>
+              <span>Menor</span>
+              <span className="h-2.5 w-24 rounded-full" style={{ background: `linear-gradient(to right, ${HEATMAP_COLORS.join(", ")})` }} aria-hidden />
+              <span>Maior</span>
+            </div>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-ink/25" /> Usuário do app
+              <span className="h-2.5 w-2.5 bg-black" aria-hidden /> Mercados
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ background: SAMPLE_COLOR }} /> Sorteado no estudo
-            </span>
-            {showStores &&
-              (Object.keys(STORE_TYPES) as StoreType[]).map((type) => (
-                <span key={type} className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2" style={{ background: STORE_COLORS[type] }} />
-                  {STORE_TYPES[type]}
-                </span>
-              ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Segmented
-              label="Fundo do mapa"
-              value={basemap}
-              onChange={setBasemap}
-              options={(["nenhum", "renda", "agro", "rural"] as Basemap[]).map((b) => ({ value: b, label: BASEMAP_LABELS[b] }))}
-            />
-            <Toggle checked={showStores} onChange={setShowStores} label={`Mercados (${int(STORES.length)})`} />
           </div>
         </div>
         <div className="relative h-[520px] sm:h-[680px]">
-          <BrazilCanvas units={units} sample={sample} basemap={basemap} showStores={showStores} onHover={setHover} sampleColor={SAMPLE_COLOR} />
-          {hover && hovered && (
-            <div
-              className="pointer-events-none absolute z-10 w-[220px] rounded-lg border border-line bg-white p-3 text-[12px] shadow-lg"
-              style={{ left: hover.x + 14, top: hover.y + 14 }}
-            >
-              <div className="font-medium text-ink">{MUNICIPALITIES[hovered.municipality].name}</div>
-              <div className="text-muted">
-                {AGES[hovered.age]} · {hovered.household} {hovered.household === 1 ? "morador" : "moradores"}
-              </div>
-              <div className="text-muted">{INCOME_BANDS[hovered.income]}</div>
-              <div className="mt-1 text-slate">
-                Compra mais em {STORE_TYPES[STORES[hovered.mainStore].type].toLowerCase()}, a{" "}
-                {num(distanceKm(hovered.lon, hovered.lat, STORES[hovered.mainStore]), 1)} km
-              </div>
-            </div>
-          )}
-          {(showStores || legend) && (
-            <div className="pointer-events-none absolute bottom-4 left-4 max-w-[calc(100%-2rem)] rounded-md bg-white/90 px-3 py-2 text-[11px] text-slate">
-              {legend && (
-                <div className="flex flex-wrap gap-x-3 gap-y-1">
-                  <span className="font-medium text-ink">{legend.title} (IBGE)</span>
-                  {legend.rows.map((row) => (
-                    <span key={row.label} className="inline-flex items-center gap-1">
-                      <span className="h-2 w-3 rounded-sm border border-line" style={{ background: row.color }} />
-                      {row.label}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {showStores && <div className={legend ? "mt-1" : ""}>Mercados: {STORE_ATTRIBUTION}</div>}
-            </div>
-          )}
+          <BrazilCanvas units={units} sample={[]} basemap="nenhum" showStores heatmap storeColor="#000000" onHover={() => {}} unitLabel="Clientes na categoria" />
+          {(!ready || loaded.error) && <div role="status" className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-white/90 p-6 text-center text-[14px] text-slate">
+            {ready && loaded.error ? <>
+              <p>{loaded.error}</p>
+              <button type="button" onClick={() => { setLoaded(null); setRetry((value) => value + 1); }} className="rounded-md border border-line px-4 py-2 font-medium text-ink">Tentar novamente</button>
+            </> : "Carregando dados da categoria…"}
+          </div>}
         </div>
+      </section>
+      <section className="flex flex-col items-start justify-between gap-5 rounded-xl border border-line bg-white p-6 sm:flex-row sm:items-center">
+        <div className="max-w-[600px]">
+          <h2 className="text-[18px] font-medium">Onde investigar uma expansão?</h2>
+          <p className="mt-2 text-[14px] leading-relaxed text-slate">
+            Use uma cidade onde a marca já é oferecida para sugerir destinos. Depois, veja a proposta de pesquisa local.
+          </p>
+        </div>
+        <Link href="/app/expansao" className="inline-flex shrink-0 rounded-md bg-ink px-5 py-3 text-[14px] font-medium text-white hover:bg-ink/85">
+          Explorar cidades
+        </Link>
       </section>
     </div>
   );

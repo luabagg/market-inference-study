@@ -2,7 +2,7 @@
 // design-based properties the course proves: unbiasedness and ~95% coverage.
 import { describe, expect, test } from "vitest";
 import { motor } from "@/estatistica";
-import { getPopulation } from "@/mundo/population";
+import { getPopulation } from "@/mundo/population-data";
 import { STUDY } from "@/sampling/study-plan";
 import { type Design, prepareSimulation, repeat } from "./simulation";
 import { runStudy } from "./study";
@@ -50,7 +50,7 @@ describe("study", () => {
 });
 
 describe("exact design variance", () => {
-  test.each<Design>(["aas", "aes-proporcional", "aes-neyman", "aes-igual", "as"])(
+  test.each<Design>(["aas", "aes-proporcional", "aes-neyman", "aes-igual"])(
     "%s: the variance across repeated samples matches the exact one",
     (design) => {
       const prepared = prepareSimulation(motor, population, {
@@ -66,4 +66,17 @@ describe("exact design variance", () => {
       expect(ratio).toBeLessThan(1.3);
     },
   );
+
+  test("systematic design error includes the bias from excluding the final records", () => {
+    const prepared = prepareSimulation(motor, population, {
+      variable: "premium:cafe", design: "as", n: STUDY.sampleSize,
+      stratifyBy: "regionIncome", confidence: 0.95,
+    });
+    const starts = Math.floor(prepared.N / prepared.n);
+    const errors = Array.from({ length: starts }, (_, start) => {
+      const draw = prepared.sample(() => (start + 0.5) / starts);
+      return (prepared.estimate(draw).estimativa - prepared.truth) ** 2;
+    });
+    expect(prepared.variance).toBeCloseTo(errors.reduce((sum, error) => sum + error, 0) / starts, 12);
+  });
 });

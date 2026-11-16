@@ -2,7 +2,7 @@
 // here, the bias and how much the Census adjustment removes can be checked.
 import { describe, expect, test } from "vitest";
 import { motor } from "@/estatistica";
-import { getPopulation, getStatePopulation } from "@/mundo/population";
+import { getPopulation, getStatePopulation } from "@/mundo/population-data";
 import { ANALYSIS, STUDY } from "@/sampling/study-plan";
 import { censusShares, coverageBias } from "./coverage";
 import { compareMethods, recommendedDesign } from "./methods";
@@ -23,18 +23,39 @@ describe("coverage bias", () => {
     expect([...censusShares().values()].reduce((a, b) => a + b, 0)).toBeCloseTo(1, 10);
   });
 
-  test("the study estimate targets the app users; the Census adjustment moves it toward the state but not all the way", () => {
+  test("the study estimate targets app users and the Census adjustment reduces geographic coverage bias in this scenario", () => {
     const b = coverageBias(motor, state, frame, STUDY, "premium:cafe", 100, 5);
     expect(Math.abs(b.plain - b.truthFrame)).toBeLessThan(0.005);
     expect(Math.abs(b.corrected - b.truthState)).toBeLessThan(Math.abs(b.plain - b.truthState));
-    // What is left comes from behaviors the Census does not record.
-    expect(Math.abs(b.corrected - b.truthState)).toBeGreaterThan(0.005);
+  });
+
+  test("Census weights cannot remove selection bias that exists inside every geographic cell", () => {
+    const base = frame[0];
+    const biasedFrame = [...censusShares().keys()].flatMap((key) => {
+      const [region, size] = key.split("|");
+      return Array.from({ length: 4 }, () => ({
+        ...base, region, size: size as typeof base.size, usesApp: true,
+        listed: { ...base.listed, cafe: { premium: true, popular: false, outra: false } },
+      }));
+    });
+    const population = [...biasedFrame, ...biasedFrame.map((user) => ({
+      ...user, usesApp: false, listed: { ...user.listed, cafe: { premium: false, popular: false, outra: true } },
+    }))];
+    const result = coverageBias(motor, population, biasedFrame, { ...STUDY, sampleSize: biasedFrame.length }, "premium:cafe", 1, 5);
+    expect(result.truthState).toBe(0.5);
+    expect(result.plain).toBeCloseTo(1);
+    expect(result.corrected).toBeCloseTo(1);
   });
 });
 
 describe("method comparison", () => {
-  test("the recommended method is the one the study is configured to use", () => {
+  test("the recommended method minimizes average design error rather than following the configured teaching example", () => {
     const comparison = compareMethods(motor, frame, STUDY, ANALYSIS.questions, 5, 1);
-    expect(recommendedDesign(comparison)).toBe(`aes-${STUDY.allocation}`);
+    const scores = comparison[0].results.map((result, index) => ({
+      design: result.design,
+      average: comparison.reduce((sum, question) => sum + question.results[index].epa, 0) / comparison.length,
+    }));
+    const recommended = scores.find((score) => score.design === recommendedDesign(comparison))!;
+    expect(recommended.average).toBe(Math.min(...scores.map((score) => score.average)));
   });
 });

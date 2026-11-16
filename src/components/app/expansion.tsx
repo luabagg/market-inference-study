@@ -1,0 +1,191 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import type { DashboardData } from "@/lib/analysis";
+import { MIN_PUBLISHED_USERS } from "@/lib/consumption";
+import { rankExpansionCities } from "@/lib/expansion";
+import { int, pct } from "@/lib/format";
+import { IBGE_YEARS } from "@/mundo/geography";
+import { PRODUCTS, productById, type ProductId, type Tier } from "@/mundo/products";
+import { PERIODO_LABEL } from "@/mundo/periodo";
+import { CityPicker, searchCities } from "./city-picker";
+import { Panel, Segmented, Select } from "./ui";
+
+export function Expansion({ data }: { data: DashboardData }) {
+  const [productId, setProductId] = useState<ProductId>("cafe");
+  const [tier, setTier] = useState<Tier>("premium");
+  const [sourceCode, setSourceCode] = useState(() => {
+    const candidates = data.cities.filter((city) => city.companyActive && city.byZone.every((group) => group.users >= MIN_PUBLISHED_USERS));
+    return String(candidates.sort((a, b) => b.users - a.users)[0]?.code ?? "");
+  });
+  const [targetCode, setTargetCode] = useState("");
+  const [order, setOrder] = useState<"listed" | "rate">("listed");
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(10);
+  const source = data.cities.find((city) => String(city.code) === sourceCode);
+  const product = productById(productId);
+  const brand = tier === "premium" ? product.premium : tier === "popular" ? product.value : "Outras marcas";
+  const rates = {
+    urbana: source?.byZone.find((group) => group.zone === "urbana")?.products[productId][tier] ?? null,
+    rural: source?.byZone.find((group) => group.zone === "rural")?.products[productId][tier] ?? null,
+  };
+  const newMarkets = data.cities.filter((city) => !city.companyActive);
+  const ranking = source ? rankExpansionCities(rates, newMarkets, source.code, order) : [];
+  const filtered = searchCities(ranking, query);
+  const target = ranking.find((city) => String(city.code) === targetCode) ?? ranking[0];
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1 className="text-[26px] font-medium tracking-[-0.03em]">Onde expandir</h1>
+        <p className="mt-2 max-w-[760px] text-[14px] leading-relaxed text-slate">
+          Use uma cidade onde a marca já está presente para sugerir destinos que merecem uma pesquisa local.
+        </p>
+        <p className="mt-3 text-[13px] font-medium text-brand">
+          Atuação atual: {data.company.regionLabels.join(", ")}
+        </p>
+      </header>
+
+      <p role="note" className="rounded-lg border border-orange-200 bg-orange-50 p-4 text-[13px] leading-relaxed text-orange-900">
+        Triagem exploratória com dados simulados. O ranking ajuda a escolher onde pesquisar; não comprova demanda nem garante vendas.
+      </p>
+
+      <Panel title="1. Defina sua referência" caption={PERIODO_LABEL}>
+        <div className="grid gap-5 xl:grid-cols-3 [&_details]:w-full [&_select]:h-12 [&_summary]:h-12">
+          <label className="flex flex-col gap-2 text-[13px] font-medium">
+            <span>Categoria</span>
+            <Select value={productId} onChange={setProductId} options={PRODUCTS.map((item) => ({ value: item.id, label: item.name }))} />
+          </label>
+          <label className="flex flex-col gap-2 text-[13px] font-medium">
+            <span>Produto ou marca</span>
+            <Select value={tier} onChange={setTier} options={[
+              { value: "premium", label: product.premium },
+              { value: "popular", label: product.value },
+              { value: "outra", label: "Outras marcas" },
+            ]} />
+          </label>
+          <div role="group" aria-labelledby="source-city-label" className="flex flex-col gap-2">
+            <p className="text-[13px] font-medium" id="source-city-label">Cidade de referência</p>
+            <CityPicker cities={data.cities.filter((city) => city.companyActive && city.users >= MIN_PUBLISHED_USERS)} value={sourceCode}
+              onChange={(code) => { setSourceCode(code); setTargetCode(""); setLimit(10); }} allowAll={false} label="Buscar cidade de referência" />
+          </div>
+        </div>
+        {source && <p className="mt-4 text-[12px] text-muted">
+          O Cestinha mostra o que {int(source.users)} domicílios de {source.name} colocaram nas listas.
+          Usamos as taxas urbanas e rurais como referência, não como retrato de todos os moradores.
+        </p>}
+      </Panel>
+
+      <Panel title="2. Cidades sugeridas para expansão" caption="Somente cidades onde a Serra Azul ainda não atua. Projeções condicionadas ao comportamento da referência.">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+          <label className="block w-full text-[13px] text-slate sm:w-64">
+            Buscar no ranking
+            <input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setLimit(10); }}
+              placeholder="Nome da cidade…" className="mt-1 h-10 w-full rounded-md border border-line px-3 outline-none focus:border-brand" />
+          </label>
+          <Segmented label="Ordenar oportunidades por" value={order} onChange={setOrder} options={[
+            { value: "listed", label: "Mais famílias" }, { value: "rate", label: "Maior proporção" },
+          ]} />
+        </div>
+        <p className="mb-3 text-[12px] text-muted">
+          {order === "listed" ? "Prioriza o número estimado de famílias, favorecendo mercados maiores." : "Prioriza a parcela estimada de famílias, independentemente do tamanho da cidade."}
+        </p>
+        <div className="overflow-x-auto">
+          <table className="tabular w-full min-w-[500px] text-right text-[13px]">
+            <thead className="border-b border-line text-[12px] text-muted">
+              <tr>
+                <th scope="col" className="py-3 pr-4 text-left font-medium">Posição</th>
+                <th scope="col" className="py-3 text-left font-medium">Cidade</th>
+                <th scope="col" className="px-3 py-3 font-medium">Famílias estimadas</th>
+                <th scope="col" className="py-3 pl-3 font-medium">Proporção estimada</th>
+              </tr>
+            </thead>
+            <tbody>{filtered.slice(0, limit).map((city) => (
+              <tr key={city.code} className={`border-b border-hairline ${city.code === target?.code ? "bg-brand-soft/60" : ""}`}>
+                <td className="py-3 pr-4 text-left text-muted">{ranking.findIndex((ranked) => ranked.code === city.code) + 1}</td>
+                <th scope="row" className="py-3 text-left font-medium">
+                  <button type="button" onClick={() => setTargetCode(String(city.code))} aria-pressed={city.code === target?.code}
+                    className="text-brand hover:underline">{city.name} <span aria-hidden>›</span></button>
+                </th>
+                <td className="px-3 py-3">≈ {int(city.projection.listed)}</td>
+                <td className="py-3 pl-3">{pct(city.projection.rate)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+        {filtered.length === 0 && <p role="status" className="py-5 text-[13px] text-slate">
+          {ranking.length ? "Nenhuma cidade encontrada." : "Escolha uma referência com dados publicados nas zonas presentes nos destinos."}
+        </p>}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[12px] text-muted">
+          <p role="status">{Math.min(limit, filtered.length)} de {int(filtered.length)} cidades · Clique em uma cidade para ver a proposta de pesquisa.</p>
+          {limit < filtered.length && <button type="button" onClick={() => setLimit(limit + 10)} className="rounded-md border border-line px-4 py-2 font-medium text-ink hover:bg-canvas">Mostrar mais</button>}
+        </div>
+        {source && ranking.length < newMarkets.length && <p className="mt-3 text-[12px] text-muted">
+          {newMarkets.length - ranking.length} cidades sem cobertura suficiente para a projeção não entram no ranking.
+        </p>}
+      </Panel>
+
+      {source && target && <section className="space-y-4" aria-label="Pesquisa na cidade selecionada">
+        <h2 className="text-[18px] font-medium">3. Investigue a cidade escolhida</h2>
+        <Panel title={`${brand} em ${target.name}`} caption={`Cenário de triagem · Referência: ${source.name}`}>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <p className="tabular text-[32px] font-medium">≈ {int(target.projection.listed)} famílias</p>
+              <p className="mt-2 text-[14px] text-slate">
+                {pct(target.projection.rate)} dos domicílios listariam a marca se tivessem o comportamento da referência.
+              </p>
+            </div>
+            <p className="text-[13px] leading-relaxed text-muted">
+              Base: {int(target.projection.households)} domicílios no Censo {IBGE_YEARS.census}.
+              A ausência da marca no destino não significa falta de interesse.
+              Precisamos pesquisar os moradores antes de concluir sobre a expansão.
+            </p>
+          </div>
+          <details key={`${target.code}:${productId}:${tier}`} className="mt-6 border-t border-line pt-5">
+            <summary className="w-fit cursor-pointer rounded-md bg-ink px-4 py-3 text-[14px] font-medium text-white focus-visible:outline-2 focus-visible:outline-brand">
+              Planejar pesquisa nesta cidade
+            </summary>
+            <div className="mt-5 space-y-4 text-[14px] leading-relaxed text-slate">
+              <p className="font-medium text-brand">Proposta de pesquisa em {target.name} · Ainda não realizada</p>
+              <dl className="space-y-4">
+                <div>
+                  <dt className="font-medium text-ink">O que investigar</dt>
+                  <dd>Interesse em incluir {brand} na próxima compra, apresentando produto, preço e condições de oferta de forma padronizada.</dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-ink">Quem ouvir</dt>
+                  <dd>Domicílios urbanos e rurais, incluindo não usuários do Cestinha. O cadastro do app, sozinho, não representa a cidade.</dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-ink">Como selecionar</dt>
+                  <dd>Amostragem aleatória estratificada por zona urbana e rural, com alocação proporcional e sorteio dentro de cada grupo.</dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-ink">Antes da coleta</dt>
+                  <dd>Definir um cadastro abrangente dos domicílios, o questionário, a precisão desejada, o tamanho da amostra e o tratamento da não resposta. Os totais do Censo não são uma lista de domicílios para sorteio.</dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-ink">Entrega proposta</dt>
+                  <dd>Estimativa de interesse, margem de erro e intervalo de confiança conforme o plano amostral, com as limitações do estudo. Interesse declarado não é garantia de compra.</dd>
+                </div>
+              </dl>
+              <p className="text-[12px] text-muted">Esta demonstração apresenta a proposta. Não houve sorteio, coleta de respostas nem validação da demanda no destino.</p>
+            </div>
+          </details>
+        </Panel>
+      </section>}
+
+      <details className="rounded-xl border border-line bg-white p-5 text-[13px] text-slate">
+        <summary className="w-fit cursor-pointer font-medium text-ink">Por que usamos os dados do Cestinha?</summary>
+        <p className="mt-3 max-w-[760px] leading-relaxed">
+          O app registra a presença da marca nas listas onde ela já é oferecida. Combinamos essas taxas com os domicílios
+          urbanos e rurais de outras cidades para sugerir onde investigar. Isso supõe hábitos semelhantes por zona,
+          sem controlar renda, preços, concorrência ou distribuição. A pesquisa local proposta busca evidência sobre
+          o interesse no destino; o ranking não substitui essa pesquisa.
+        </p>
+        <Link href="/app/metodos" className="mt-3 inline-block font-medium text-brand">Como funciona ›</Link>
+      </details>
+    </div>
+  );
+}

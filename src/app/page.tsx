@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { AppListing } from "@/components/landing/app-listing";
 import { HeroMap } from "@/components/landing/hero-map";
-import { LiveCounter } from "@/components/landing/live-counter";
 import { Logo } from "@/components/logo";
 import { IBGE_YEARS } from "@/mundo/geography";
-import { brl, compact, int, pct, pp } from "@/lib/format";
+import { brl, compact, int, pct } from "@/lib/format";
 import { getLandingFacts } from "@/lib/landing-facts";
+import { PRODUCTS } from "@/mundo/products";
+import { PERIODO, PERIODO_LABEL } from "@/mundo/periodo";
 
 export default function Home() {
   const facts = getLandingFacts();
@@ -19,46 +20,43 @@ export default function Home() {
         <Frame className="grid min-h-[680px] items-center gap-6 pt-28 pb-16 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
           <div className="rise relative z-10">
             <p className="mb-8 text-[13px] text-slate">
-              Listas de compras recebidas nos últimos 90 dias:{" "}
+              Listas de compras de {PERIODO_LABEL}:{" "}
               <span className="font-medium text-ink">
-                <LiveCounter start={facts.lists} />
+                {int(facts.lists)}
               </span>
             </p>
             <h1 className="text-[38px] leading-[1.08] font-medium tracking-[-0.035em] sm:text-[52px]">
-              A gente cuida dos dados. Você cuida de vender.
+              Conheça seu consumidor. Planeje onde crescer.
             </h1>
             <p className="mt-6 max-w-[540px] text-[18px] leading-relaxed text-slate">
-              {compact(facts.users)} famílias gaúchas montam a lista de compras no Cestinha, o nosso app. A Fração transforma essas
-              listas em números sobre o seu consumidor: quem compra a sua marca, onde e quanto gasta.
+              {compact(facts.users)} famílias gaúchas usam o Cestinha para montar suas listas de compras.
+              Com esses dados, sua empresa acompanha quais marcas elas escolhem e avalia a expansão para outras cidades.
             </p>
             <div className="mt-10 flex flex-wrap gap-3">
               <Link
-                href="/app"
+                href="/app/mapa"
                 className="inline-flex h-11 items-center gap-1.5 rounded-md bg-ink px-5 text-[15px] font-medium text-white transition hover:bg-ink/85"
               >
                 Ver a demonstração <span aria-hidden>›</span>
               </Link>
-              <a
-                href="#contato"
-                className="inline-flex h-11 items-center rounded-md border border-line px-5 text-[15px] font-medium text-ink transition hover:border-ink/30"
-              >
-                Falar com vendas
-              </a>
+              <Link href="/precos" className="inline-flex h-11 items-center rounded-md border border-line bg-white px-5 text-[15px] font-medium text-ink hover:border-ink/30">
+                Ofertas e preços
+              </Link>
             </div>
           </div>
           <div className="relative -mx-4 aspect-square w-[calc(100%+2rem)] sm:mx-0 sm:w-full lg:-mr-16 lg:w-[calc(100%+4rem)]">
             <HeroMap className="absolute inset-0 h-full w-full" />
             <FloatingCard
               className="top-[8%] left-[0%] hidden sm:block"
-              label="Amostra sorteada"
-              value={`${int(facts.sampleSize)} famílias`}
-              note="separadas por região e faixa de renda"
+              label="Base do Cestinha"
+              value={`${compact(facts.users)} famílias`}
+              note="toda a base entra nas estatísticas"
             />
             <FloatingCard
               className="right-[0%] bottom-[6%]"
-              label="Café premium, renda alta"
-              value={pct(facts.premiumByIncome[0].value)}
-              note={`± ${pp(facts.premiumByIncome[0].margin)} com 95% de confiança`}
+              label="Café Reserva, 18 a 24 anos"
+              value={facts.premiumByAge[0].value === null ? "Sem dados" : pct(facts.premiumByAge[0].value)}
+              note="listaram a marca no período analisado"
             />
           </div>
         </Frame>
@@ -69,9 +67,9 @@ export default function Home() {
         <Frame className="py-16">
           <dl className="grid grid-cols-2 gap-y-10 md:grid-cols-4">
             <Stat value={compact(facts.users)} label="famílias usando o app no RS" />
-            <Stat value={compact(facts.lists)} label="listas de compras a cada três meses" />
-            <Stat value={`${int(facts.cities)} de ${int(facts.stateCities)}`} label="cidades gaúchas com usuários" />
-            <Stat value={`± ${pp(facts.typicalMargin)}`} label={`margem de erro com ${int(facts.sampleSize)} famílias`} />
+            <Stat value={compact(facts.lists)} label="listas de compras no período" />
+            <Stat value={int(PRODUCTS.length)} label="categorias acompanhadas" />
+            <Stat value={`${PERIODO.dias} dias`} label="período das listas analisadas" />
           </dl>
         </Frame>
       </section>
@@ -79,24 +77,24 @@ export default function Home() {
       {/* How it works */}
       <section id="como-funciona" className="border-b border-line bg-canvas scroll-mt-16">
         <Frame className="py-24">
-          <SectionTitle strong="Como chega até você." soft="Sem questionário e sem entrevistador: os dados vêm do nosso app." />
+          <SectionTitle strong="Como funciona." soft="As listas do Cestinha são a base das análises." />
           <div className="mt-14 grid items-start gap-10 lg:grid-cols-[1fr_1.05fr]">
             <AppListing downloads={`${compact(facts.downloads)}+`} users={compact(facts.users)} />
             <ol className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
               <Step
                 n="1"
                 title="A família monta a lista no Cestinha"
-                body="Cada item vira um registro anônimo: produto, marca, quantidade e o mercado onde a família pretende comprar."
+                body="A lista registra os produtos, as marcas, as quantidades e o mercado onde a família pretende comprar."
               />
               <Step
                 n="2"
-                title="Sorteamos quem entra na conta"
-                body={`Para cada estudo, sorteamos cerca de ${int(facts.sampleSize)} famílias, separadas por região e faixa de renda, para que nenhum grupo fique de fora.`}
+                title="Toda a base entra nos resultados"
+                body="Calculamos as estatísticas com as listas de todas as famílias do app."
               />
               <Step
                 n="3"
-                title="Você recebe o número e a margem"
-                body="Todo resultado vem com margem de erro. Assim dá para saber se a diferença entre duas regiões é real ou é só variação de amostra."
+                title="Sua empresa acompanha as estatísticas"
+                body="Veja onde seus clientes estão, conheça o perfil deles e acompanhe a presença das marcas por cidade."
               />
             </ol>
           </div>
@@ -108,63 +106,72 @@ export default function Home() {
         <Frame className="py-24">
           <SectionTitle
             strong="O que a família planeja comprar, antes de entrar no mercado."
-            soft="Você recebe percentuais e médias com margem de erro, nunca a lista de alguém. Exemplos da demonstração:"
+            soft="Veja alguns resultados da base do Cestinha."
           />
           <div className="mt-14 grid gap-4 lg:grid-cols-3">
-            <Card title="Quem põe o café premium na lista" caption="Café Reserva, da Serra Azul, por renda da casa">
-              <Bars rows={facts.premiumByIncome} max={0.7} color="var(--color-brand)" />
+            <Card title="Quem põe o café premium na lista" caption="Café Reserva, da Serra Azul, por faixa etária">
+              <Bars rows={facts.premiumByAge} max={1} color="var(--color-brand)" />
             </Card>
             <Card title="Onde a lista vai ser comprada" caption="Famílias com ao menos uma lista para cada tipo de loja">
               <Bars rows={facts.stores} max={1} color="var(--color-s6)" />
             </Card>
             <Card title="Como a família compra" caption="Média entre as famílias do app">
               <div className="space-y-6">
-                <Figure value={brl(facts.ticket.estimativa)} margin={brl(facts.ticket.margem)} label="planejados por compra" />
-                <Figure value={pct(facts.monthly.estimativa)} margin={pp(facts.monthly.margem)} label="fazem uma compra grande por mês" />
+                <Figure value={facts.ticket === null ? "Sem dados" : brl(facts.ticket)} label="média por família do valor planejado por lista" />
+                <Figure value={facts.monthly === null ? "Sem dados" : pct(facts.monthly)} label="têm frequência de compra mensal" />
               </div>
             </Card>
           </div>
-          <Link href="/app" className="mt-10 inline-flex items-center gap-1.5 text-[15px] font-medium text-brand hover:text-brand-strong">
-            Ver o estudo completo da Serra Azul <span aria-hidden>›</span>
+          <Link href="/app/resultados" className="mt-10 inline-flex items-center gap-1.5 text-[15px] font-medium text-brand hover:text-brand-strong">
+            Abrir a demonstração da Serra Azul <span aria-hidden>›</span>
           </Link>
         </Frame>
       </section>
 
-      {/* Limits and privacy */}
-      <section id="limites" className="border-b border-line scroll-mt-16">
-        <Frame className="grid gap-14 py-24 md:grid-cols-2">
-          <div>
-            <h3 className="text-[22px] font-medium tracking-[-0.02em]">Quem usa o app não é o estado inteiro.</h3>
-            <p className="mt-4 text-[15px] leading-relaxed text-slate">
-              O Cestinha tem mais gente de Porto Alegre, das cidades ricas e jovem do que o Rio Grande do Sul. Mostramos esse perfil em
-              todo estudo e, quando a pergunta é sobre o estado, ajustamos pelo Censo {IBGE_YEARS.census} do IBGE. O ajuste corrige o que
-              vem de onde as pessoas moram. O que sobra, a gente diz no relatório.
-            </p>
-          </div>
-          <div>
-            <h3 className="text-[22px] font-medium tracking-[-0.02em]">Ninguém vê a lista de ninguém.</h3>
-            <p className="mt-4 text-[15px] leading-relaxed text-slate">
-              Nenhuma lista individual sai da Fração. Os relatórios mostram números de grupos, e cada grupo publicado precisa ser grande
-              o bastante para não identificar ninguém. Quem usa o Cestinha autoriza o uso anônimo no cadastro e pode sair quando quiser.
-            </p>
-          </div>
+      <section id="expansao" className="border-b border-line bg-canvas scroll-mt-16">
+        <Frame className="py-24">
+          <p className="mb-4 text-[13px] font-medium text-brand">Estudo de expansão · Triagem exploratória</p>
+          <SectionTitle
+            strong="Em qual cidade vale pesquisar?"
+            soft="O Cestinha ajuda a sugerir destinos. Uma pesquisa local é o próximo passo para avaliar o interesse."
+          />
+          <ol className="mt-12 grid divide-y divide-line overflow-hidden rounded-xl border border-line bg-white lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+            <Step
+              n="1"
+              title="Defina a cidade de origem"
+              body="Escolha uma cidade onde a marca já é oferecida e observe como ela aparece nas listas do Cestinha."
+            />
+            <Step
+              n="2"
+              title="Selecione cidades para investigar"
+              body={`Combinamos as taxas de listagem entre usuários urbanos e rurais da origem com a quantidade de domicílios dessas zonas no destino, segundo o Censo ${IBGE_YEARS.census}.`}
+            />
+            <Step
+              n="3"
+              title="Planeje uma pesquisa local"
+              body="Na cidade escolhida, propomos uma pesquisa amostral que inclua também não usuários do app. Essa etapa ainda não foi realizada no MVP."
+            />
+          </ol>
         </Frame>
       </section>
 
       {/* CTA */}
-      <section id="contato" className="scroll-mt-16">
+      <section id="demo" className="scroll-mt-16">
         <Frame className="flex flex-col items-start justify-between gap-8 py-20 md:flex-row md:items-center">
-          <h2 className="max-w-[580px] text-[30px] leading-tight font-medium tracking-[-0.03em]">
-            Veja um estudo pronto.{" "}
-            <span className="text-slate/80">
-              A Fração é um projeto acadêmico, então a demonstração faz o papel da conversa com vendas.
-            </span>
-          </h2>
+          <div className="max-w-[580px]">
+            <h2 className="text-[30px] leading-tight font-medium tracking-[-0.03em]">
+              Em quais cidades o Café Reserva aparece mais?
+            </h2>
+            <p className="mt-4 text-[16px] leading-relaxed text-slate">
+              Explore o mapa de clientes da Serra Azul e compare os resultados entre cidades.
+              A demonstração está aberta, sem cadastro.
+            </p>
+          </div>
           <Link
-            href="/app"
+            href="/app/mapa"
             className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md bg-ink px-5 text-[15px] font-medium text-white transition hover:bg-ink/85"
           >
-            Ver a demonstração <span aria-hidden>›</span>
+            Explorar a demonstração <span aria-hidden>›</span>
           </Link>
         </Frame>
       </section>
@@ -172,17 +179,7 @@ export default function Home() {
       <footer className="border-t border-line bg-canvas">
         <Frame className="flex flex-col gap-4 py-10 text-[13px] text-muted md:flex-row md:items-center md:justify-between">
           <Logo className="text-ink" />
-          <p className="max-w-[520px] md:text-right">
-            Projeto acadêmico de Técnicas de Amostragem (STC 1079, UFSM). A Fração, o Cestinha, seus clientes e usuários são fictícios.
-            Municípios, população e PIB vêm do IBGE; mercados, do OpenStreetMap.{" "}
-            <Link href="/fontes" className="underline hover:text-ink">
-              Fontes
-            </Link>{" "}
-            ·{" "}
-            <Link href="/avancado" className="underline hover:text-ink">
-              Apresentação
-            </Link>
-          </p>
+          <Link href="/precos" className="font-medium text-ink hover:text-brand">Ofertas e preços</Link>
         </Frame>
       </footer>
     </div>
@@ -201,18 +198,21 @@ function Header() {
             O app
           </a>
           <a href="#dados" className="hover:text-ink">
-            O que você recebe
+            Estatísticas
           </a>
-          <a href="#limites" className="hover:text-ink">
-            Privacidade
+          <Link href="/precos" className="hover:text-ink">
+            Preços
+          </Link>
+          <a href="#demo" className="hover:text-ink">
+            Demonstração
           </a>
         </nav>
         <div className="flex items-center gap-2 text-[14px] font-medium">
-          <Link href="/app" className="rounded-md px-3 py-1.5 text-ink/80 hover:text-ink">
+          <Link href="/app/mapa" className="rounded-md px-3 py-1.5 text-ink/80 hover:text-ink">
             Entrar
           </Link>
-          <a href="#contato" className="hidden rounded-md bg-ink px-3.5 py-1.5 text-white hover:bg-ink/85 sm:inline-block">
-            Falar com vendas
+          <a href="#demo" className="hidden rounded-md bg-ink px-3.5 py-1.5 text-white hover:bg-ink/85 sm:inline-block">
+            Experimentar a demo
           </a>
         </div>
       </Frame>
@@ -259,7 +259,7 @@ function Card({ title, caption, children }: { title: string; caption: string; ch
   );
 }
 
-function Bars({ rows, max, color }: { rows: { label: string; value: number; margin: number }[]; max: number; color: string }) {
+function Bars({ rows, max, color }: { rows: { label: string; value: number | null }[]; max: number; color: string }) {
   return (
     <div className="space-y-4">
       {rows.map((r) => (
@@ -267,11 +267,11 @@ function Bars({ rows, max, color }: { rows: { label: string; value: number; marg
           <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
             <span className="truncate text-slate">{r.label}</span>
             <span className="tabular shrink-0 font-medium">
-              {pct(r.value)} <span className="font-normal text-muted">± {pp(r.margin)}</span>
+              {r.value === null ? "Sem dados" : pct(r.value)}
             </span>
           </div>
           <div className="relative h-2.5 rounded-full bg-hairline">
-            <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(r.value / max) * 100}%`, background: color }} />
+            <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${((r.value ?? 0) / max) * 100}%`, background: color }} />
           </div>
         </div>
       ))}
@@ -279,11 +279,11 @@ function Bars({ rows, max, color }: { rows: { label: string; value: number; marg
   );
 }
 
-function Figure({ value, margin, label }: { value: string; margin: string; label: string }) {
+function Figure({ value, label }: { value: string; label: string }) {
   return (
     <div>
       <div className="tabular text-[30px] font-medium tracking-[-0.03em]">
-        {value} <span className="text-[14px] font-normal text-muted">± {margin}</span>
+        {value}
       </div>
       <div className="text-[14px] text-slate">{label}</div>
     </div>

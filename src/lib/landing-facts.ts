@@ -1,43 +1,35 @@
-import { motorReferencia } from "@/estatistica/referencia";
-import { MUNICIPALITIES } from "@/mundo/geography";
-import { getPopulation } from "@/mundo/population";
+import { AGES, type Consumer } from "@/mundo/population";
+import type { FaixaEtaria } from "@/mundo/gerador/tipos";
 import { STORE_TYPES, type StoreType } from "@/mundo/stores";
-import { STUDY } from "@/sampling/study-plan";
-import { runStudy } from "@/sampling/study";
+import { readGeneratedJson } from "./generated-data";
 
 /** Store-listing download tiers. The listing shows the largest tier that installs (active or not) have passed. */
 const DOWNLOAD_TIERS = [10_000, 50_000, 100_000, 500_000, 1_000_000];
 /** Assumed installs per active user (people who installed and stopped using it). */
 const INSTALLS_PER_ACTIVE = 1.8;
 
-/**
- * Numbers quoted on the landing page, computed at build time from the same
- * synthetic base and study the demo uses, so the pitch and the demo agree.
- * Always uses the reference engine so the public page builds while the
- * student engine is still incomplete.
- */
-export const getLandingFacts = () => {
-  const users = getPopulation();
-  const study = runStudy(motorReferencia, users, STUDY);
-  const rows = (groups: ReturnType<typeof study.estimate>["byFirst"]) =>
-    groups.map((g) => ({ label: g.label, value: g.estimate.estimativa, margin: g.estimate.margem }));
+/** Returns descriptive statistics for the full simulated Cestinha user base, without drawing a sample. */
+export const buildLandingFacts = (users: Consumer[]) => {
+  const mean = (group: Consumer[], value: (user: Consumer) => number) =>
+    group.length === 0 ? null : group.reduce((sum, user) => sum + value(user), 0) / group.length;
 
-  const premiumCoffee = study.estimate("premium:cafe");
   const installs = users.length * INSTALLS_PER_ACTIVE;
   return {
     users: users.length,
     downloads: DOWNLOAD_TIERS.findLast((tier) => tier <= installs) ?? DOWNLOAD_TIERS[0],
     lists: users.reduce((acc, c) => acc + c.lists, 0),
-    cities: new Set(users.map((c) => c.municipality)).size,
-    stateCities: MUNICIPALITIES.length,
-    sampleSize: study.m,
-    premiumByIncome: rows(premiumCoffee.bySecond),
-    typicalMargin: premiumCoffee.overall.estimate.margem,
-    stores: (Object.keys(STORE_TYPES) as StoreType[]).map((type) => {
-      const e = study.estimate(`store:${type}`).overall.estimate;
-      return { label: STORE_TYPES[type], value: e.estimativa, margin: e.margem };
-    }),
-    ticket: study.estimate("ticket").overall.estimate,
-    monthly: study.estimate("monthly").overall.estimate,
+    premiumByAge: (Object.keys(AGES) as FaixaEtaria[]).map((age) => ({
+      label: AGES[age],
+      value: mean(users.filter((user) => user.age === age), (user) => Number(user.listed.cafe.premium)),
+    })),
+    stores: (Object.keys(STORE_TYPES) as StoreType[]).map((type) => ({
+      label: STORE_TYPES[type],
+      value: mean(users, (user) => Number(user.storeTypes[type])),
+    })),
+    ticket: mean(users, (user) => user.ticket),
+    monthly: mean(users, (user) => Number(user.frequency === "mensal")),
   };
 };
+
+export const getLandingFacts = () =>
+  readGeneratedJson<ReturnType<typeof buildLandingFacts>>("data/generated/landing.json");

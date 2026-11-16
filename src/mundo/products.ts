@@ -15,6 +15,8 @@ export const ORGANIZATION = {
     "Vende uma linha premium e uma linha de preço acessível em cada categoria. Quer saber onde cada uma entra na lista e onde perde para a concorrência.",
   premiumLine: "Serra Azul Reserva",
   valueLine: "Serra Azul Clássico",
+  /** Default IBGE intermediate regions where the company offers its brands. */
+  regionCodes: ["4307"],
 };
 
 export const PRODUCTS = [

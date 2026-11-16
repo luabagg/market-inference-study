@@ -48,7 +48,7 @@ export const variable = (id: VariableId): Variable => {
   const product = productById(productId);
   return {
     id,
-    label: `Listou ${skuName(product, tier)} no trimestre`,
+    label: `Listou ${skuName(product, tier)} no período analisado`,
     kind: "proportion",
     value: (c) => (c.listed[productId][tier] ? 1 : 0),
   };

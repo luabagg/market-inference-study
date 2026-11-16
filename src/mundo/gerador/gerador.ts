@@ -14,10 +14,10 @@
  *   4. atributos do cadastro, chamando as funções do comportamento;
  *   5. se usa o app: chance maior na capital, em cidades mais ricas e para quem
  *      tem `afinidadeComApp` alta;
- *   6. endereço e as listas do trimestre: datas pelo hábito de compra, mercado
+ *   6. endereço e as listas do período: datas pelo hábito de compra, mercado
  *      (o mais próximo do tipo sorteado, entre lojas reais do OpenStreetMap), itens por categoria,
  *      marca preferida (com troca ocasional), quantidades e valor.
- * A mesma semente gera sempre os mesmos dados.
+ * A mesma semente e área de atuação geram sempre os mesmos dados.
  *
  * Quem não usa o app também ganha listas: elas são o que essa família compraria,
  * e só servem para saber o valor real no RS inteiro e medir o viés da base.
@@ -28,7 +28,8 @@
  */
 import { type CitySize, MUNICIPALITIES } from "@/mundo/geography";
 import type { IncomeBand } from "@/mundo/population";
-import { PRODUCTS, type Tier, skuPrice } from "@/mundo/products";
+import { ORGANIZATION, PRODUCTS, type Tier, skuPrice } from "@/mundo/products";
+import { PERIODO } from "@/mundo/periodo";
 import { logistic, normal, pickWeighted, seededRng } from "@/lib/random";
 import { TRACTS, type Tract } from "@/mundo/setores";
 import { nearestStore, type StoreType } from "@/mundo/stores";
@@ -45,7 +46,6 @@ const ADOCAO_RENDA_DA_CIDADE = 0.3;
 const INTERVALO_DIAS: Record<Frequencia, number> = { semanal: 7, quinzenal: 14, mensal: 30 };
 /** Listas maiores trazem mais categorias e mais unidades. */
 const ESCALA_DA_LISTA: Record<Frequencia, number> = { semanal: 1, quinzenal: 1.8, mensal: 3 };
-const DIAS_NO_TRIMESTRE = 90;
 /** Chance de, numa lista, comprar a marca de sempre na categoria. */
 const FIDELIDADE = 0.8;
 /** Chance de pular uma ida ao mercado (viagem, estoque em casa). */
@@ -78,7 +78,11 @@ const criarSorteio = (rng: Rng): Sorteio => ({
 export class GeradorDePopulacao {
   private readonly comportamentos: Comportamento[] = [];
 
-  constructor(private readonly opcoes: { semente: number; tamanho: number }) {}
+  private readonly opcoes: { semente: number; tamanho: number; regioesAtendidas?: readonly string[] };
+
+  constructor(opcoes: { semente: number; tamanho: number; regioesAtendidas?: readonly string[] }) {
+    this.opcoes = opcoes;
+  }
 
   adicionarComportamento(comportamento: Comportamento) {
     this.comportamentos.push(comportamento);
@@ -133,7 +137,9 @@ export class GeradorDePopulacao {
       // Marca de sempre em cada categoria: afinidade do comportamento + renda + bônus da capital.
       const efeitoRenda = Math.log(salario / 4000);
       const capital = municipio.capital ? 0.3 : 0;
+      const atendido = (this.opcoes.regioesAtendidas ?? ORGANIZATION.regionCodes).includes(municipio.region);
       const chances = PRODUCTS.map((p) => {
+        if (!atendido) return { premium: 0, popular: 0 };
         const premium = logistic(p.premiumBase + comportamento.afinidadePremium + 0.6 * efeitoRenda + capital);
         const popular = (1 - premium) * logistic(p.valueBase + comportamento.afinidadePopular - 0.5 * efeitoRenda);
         return { premium, popular };
@@ -148,7 +154,7 @@ export class GeradorDePopulacao {
     const corteAlta = salarios[Math.floor(0.75 * (salarios.length - 1))];
     const corteBaixa = salarios[Math.floor(0.4 * (salarios.length - 1))];
 
-    // 2ª passada: endereço, mercados mais próximos e as listas do trimestre.
+    // 2ª passada: endereço, mercados mais próximos e as listas do período.
     const listas = { consumidor: [] as number[], dia: [] as number[], valor: [] as number[], item: [] as number[], unidades: [] as number[], loja: [] as number[] };
 
     const cadastros = pessoas.map((p): Cadastro => {
@@ -164,10 +170,10 @@ export class GeradorDePopulacao {
       const intervalo = INTERVALO_DIAS[p.pessoa.frequencia];
       const escala = ESCALA_DA_LISTA[p.pessoa.frequencia];
       const dias: number[] = [];
-      for (let dia = rng() * intervalo; dia < DIAS_NO_TRIMESTRE; dia += intervalo * Math.exp(0.2 * normal(rng))) {
+      for (let dia = rng() * intervalo; dia < PERIODO.dias; dia += intervalo * Math.exp(0.2 * normal(rng))) {
         if (!r.chance(CHANCE_DE_PULAR)) dias.push(Math.floor(dia));
       }
-      if (dias.length === 0) dias.push(Math.floor(rng() * DIAS_NO_TRIMESTRE));
+      if (dias.length === 0) dias.push(Math.floor(rng() * PERIODO.dias));
 
       for (const dia of dias) {
         let valor = p.comportamento.tamanhoDaCompra(r, p.ctx, p.pessoa) * Math.exp(0.2 * normal(rng));
@@ -210,7 +216,7 @@ export class GeradorDePopulacao {
       listas: {
         quantidade: listas.consumidor.length,
         consumidor: Int32Array.from(listas.consumidor),
-        dia: Uint8Array.from(listas.dia),
+        dia: Uint32Array.from(listas.dia),
         valor: Float32Array.from(listas.valor),
         item: Uint8Array.from(listas.item),
         unidades: Uint8Array.from(listas.unidades),

@@ -6,9 +6,9 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Fração · Pesquisa de mercado por amostragem",
+  title: "Fração · Estatísticas de consumo e expansão de mercado",
   description:
-    "Estimativas de consumo para varejo e indústria, calculadas a partir de listas de compras e amostragem estatística em todo o Brasil.",
+    "Estatísticas das listas de compras do Cestinha e cenários exploratórios de expansão entre cidades. Demonstração acadêmica com dados simulados.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

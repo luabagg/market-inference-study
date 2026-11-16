@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { MUNICIPALITIES } from "@/mundo/geography";
-import { BEHAVIORS, EDUCATION, FREQUENCIES, getAppData, INCOME_BANDS, ZONES } from "@/mundo/population";
-import { PRODUCTS, skuName, type Tier } from "@/mundo/products";
+import { BEHAVIORS, EDUCATION, FREQUENCIES, INCOME_BANDS, ZONES } from "@/mundo/population";
+import type { AppDataExample } from "@/mundo/generated-types";
+import { PRODUCTS, productById, skuName, type Tier } from "@/mundo/products";
+import { dataDoPeriodo, PERIODO_LABEL } from "@/mundo/periodo";
 import { distanceKm, STORE_TYPES, STORES } from "@/mundo/stores";
 import { brl, brlExact, int, num } from "@/lib/format";
 import { Panel } from "@/components/app/ui";
 
-const QUARTER_START = Date.UTC(2026, 7, 1); // 1 Aug 2026: day 0 of the simulated quarter
-const TIER_BY_CODE: Tier[] = ["premium", "premium", "popular", "outra"];
 const TIER_STYLE: Record<Tier, string> = {
   premium: "bg-brand-soft text-brand-strong",
   popular: "bg-sample-soft text-[#a4461d]",
@@ -17,52 +17,25 @@ const TIER_STYLE: Record<Tier, string> = {
 };
 
 const formatDay = (day: number) =>
-  new Date(QUARTER_START + day * 86_400_000).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", timeZone: "UTC" });
-
-/** First list of a consumer: lists are stored consumer by consumer, so a binary search finds the block. */
-const firstListOf = (consumidor: Int32Array, id: number) => {
-  let lo = 0;
-  let hi = consumidor.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (consumidor[mid] < id) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-};
+  dataDoPeriodo(day).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", timeZone: "UTC" });
 
 /**
  * What the app actually records for one person (signup + every list in the
- * quarter), next to the single row the consolidation step produces from it.
+ * analysis period), next to the single row the consolidation step produces from it.
  */
-export function AppDataPanel() {
-  const { cadastros, listas, state, frame } = getAppData();
+export function AppDataPanel({ examples, users }: { examples: AppDataExample[]; users: number }) {
   const [pick, setPick] = useState(7);
-  // Only app users: the app has no records of anyone else.
-  const id = frame[(pick * 7919) % frame.length].id;
-  const cadastro = cadastros[id];
-  const consumer = state[id];
+  const { cadastro, consumer, lists: recorded } = examples[pick % examples.length];
   const municipality = MUNICIPALITIES[cadastro.municipio];
-  const categories = PRODUCTS.length;
-
-  const start = firstListOf(listas.consumidor, id);
-  const lists = Array.from({ length: consumer.lists }, (_, i) => {
-    const l = start + i;
-    return {
-      day: listas.dia[l],
-      value: listas.valor[l],
-      store: STORES[listas.loja[l]],
-      items: PRODUCTS.flatMap((product, k) => {
-        const code = listas.item[l * categories + k];
-        return code === 0 ? [] : [{ product, tier: TIER_BY_CODE[code], units: listas.unidades[l * categories + k] }];
-      }),
-    };
-  });
+  const lists = recorded.map((list) => ({
+    ...list, store: STORES[list.store],
+    items: list.items.map((item) => ({ ...item, product: productById(item.product) })),
+  }));
 
   return (
     <Panel
       title="Como chegam os dados do app"
-      caption={`${int(frame.length)} cadastros no app. A pesquisa sorteia pessoas; as listas de cada uma viram uma linha da base.`}
+      caption={`${int(users)} cadastros no app. Exemplos carregados do arquivo gerado, junto da linha consolidada de cada pessoa.`}
       action={
         <button
           onClick={() => setPick((p) => p + 1)}
@@ -74,7 +47,7 @@ export function AppDataPanel() {
     >
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <div>
-          <h3 className="mb-2 text-[13px] font-medium text-slate">Listas recebidas: {consumer.lists} no trimestre</h3>
+          <h3 className="mb-2 text-[13px] font-medium text-slate">Listas recebidas: {consumer.lists} · {PERIODO_LABEL}</h3>
           <ol className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
             {lists.map((list, i) => (
               <li key={i} className="rounded-lg border border-line p-3">
@@ -121,7 +94,7 @@ export function AppDataPanel() {
           <div className="rounded-lg bg-canvas p-3">
             <h3 className="mb-2 text-[13px] font-medium text-slate">Linha na base (consolidada)</h3>
             <dl className="tabular grid grid-cols-2 gap-y-1 text-[13px]">
-              <dt className="text-muted">Listas no trimestre</dt>
+              <dt className="text-muted">Listas no período</dt>
               <dd className="text-right">{consumer.lists}</dd>
               <dt className="text-muted">Hábito observado</dt>
               <dd className="text-right">{FREQUENCIES[consumer.frequency]}</dd>

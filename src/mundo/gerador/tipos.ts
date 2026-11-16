@@ -105,14 +105,14 @@ export type Cadastro = {
 };
 
 /**
- * Listas recebidas pelo app no trimestre, uma linha por lista. Fica em colunas
+ * Listas recebidas pelo app no período, uma linha por lista. Fica em colunas
  * (typed arrays) para caber na memória do navegador.
  */
 export type TabelaDeListas = {
   quantidade: number;
   consumidor: Int32Array;
-  /** Dia do trimestre, 0 a 89. */
-  dia: Uint8Array;
+  /** Dia do período, contado a partir de zero. */
+  dia: Uint32Array;
   /** Valor planejado da lista, R$. */
   valor: Float32Array;
   /**

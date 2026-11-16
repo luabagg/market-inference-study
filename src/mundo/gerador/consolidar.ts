@@ -8,18 +8,17 @@
 import { MUNICIPALITIES } from "@/mundo/geography";
 import type { Consumer } from "@/mundo/population";
 import { PRODUCTS } from "@/mundo/products";
+import { PERIODO } from "@/mundo/periodo";
 import { STORES } from "@/mundo/stores";
 import type { Cadastro, Frequencia, TabelaDeListas } from "./tipos";
 
-const DIAS_NO_TRIMESTRE = 90;
-const MESES_NO_TRIMESTRE = DIAS_NO_TRIMESTRE / 30;
-
 /**
- * Hábito observado pela quantidade de listas no trimestre: até 4 é compra do
- * mês, até 8 é quinzenal, acima disso é semanal.
+ * Classifica o hábito pela taxa de listas, usando meses de 30 dias.
  */
-export const frequenciaObservada = (listas: number): Frequencia =>
-  listas <= 4 ? "mensal" : listas <= 8 ? "quinzenal" : "semanal";
+export const frequenciaObservada = (listas: number): Frequencia => {
+  const listasPorMes = listas / (PERIODO.dias / 30);
+  return listasPorMes <= 4 / 3 ? "mensal" : listasPorMes <= 8 / 3 ? "quinzenal" : "semanal";
+};
 
 export const consolidar = (cadastros: Cadastro[], listas: TabelaDeListas): Consumer[] => {
   const categorias = PRODUCTS.length;
@@ -77,7 +76,7 @@ export const consolidar = (cadastros: Cadastro[], listas: TabelaDeListas): Consu
       frequency: frequenciaObservada(quantidade[c]),
       lists: quantidade[c],
       ticket: Math.round((soma[c] / Math.max(1, quantidade[c])) * 100) / 100,
-      monthlySpend: Math.round((soma[c] / MESES_NO_TRIMESTRE) * 100) / 100,
+      monthlySpend: Math.round((soma[c] / (PERIODO.dias / 30)) * 100) / 100,
       listed,
       storeTypes: {
         atacarejo: (tiposDeLoja[c] & 1) > 0,
@@ -88,4 +87,3 @@ export const consolidar = (cadastros: Cadastro[], listas: TabelaDeListas): Consu
     };
   });
 };
-

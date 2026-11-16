@@ -15,12 +15,12 @@
  * differ in habits the Census does not see, and that part stays.
  */
 import type { MotorAmostragem } from "@/estatistica";
-import { CITY_SIZES, type CitySize, MUNICIPALITIES, REGIONS, STATE_POPULATION } from "@/mundo/geography";
-import { AGES, type Consumer, INCOME_BANDS, ZONES } from "@/mundo/population";
+import { type CitySize, MUNICIPALITIES, STATE_POPULATION } from "@/mundo/geography";
+import type { Consumer } from "@/mundo/population";
 import { seededRng } from "@/lib/random";
 import type { StudyPlan } from "@/sampling/study-plan";
 import { designStudy } from "./study";
-import { compareKeys, variable, type VariableId } from "./variables";
+import { variable, type VariableId } from "./variables";
 
 const cellOf = (c: { region: string; size: CitySize }) => `${c.region}|${c.size}`;
 
@@ -86,39 +86,3 @@ export const coverageBias = (
 };
 
 export type CoverageBias = ReturnType<typeof coverageBias>;
-
-/** Share of each group among app users and in the state. `census` marks the rows backed by real IBGE totals. */
-export const compareProfiles = (state: Consumer[], frame: Consumer[]) => {
-  const share = (units: Consumer[], keyOf: (c: Consumer) => string) => {
-    const counts = new Map<string, number>();
-    units.forEach((c) => counts.set(keyOf(c), (counts.get(keyOf(c)) ?? 0) + 1));
-    return (key: string) => (counts.get(key) ?? 0) / units.length;
-  };
-  const rows = (keyOf: (c: Consumer) => string, labels: Record<string, string>, stateShare?: (key: string) => number) => {
-    const app = share(frame, keyOf);
-    const rs = stateShare ?? share(state, keyOf);
-    return Object.keys(labels)
-      .sort(compareKeys)
-      .map((key) => ({ key, label: labels[key], app: app(key), state: rs(key) }));
-  };
-  const censusBy = (keyOf: (m: (typeof MUNICIPALITIES)[number]) => string) => (key: string) =>
-    MUNICIPALITIES.filter((m) => keyOf(m) === key).reduce((acc, m) => acc + m.population, 0) / STATE_POPULATION;
-
-  return {
-    /** Real IBGE shares on the state side. */
-    census: {
-      size: rows((c) => c.size, CITY_SIZES, censusBy((m) => m.size)),
-      region: rows((c) => c.region, REGIONS, censusBy((m) => m.region)),
-    },
-    /** Both sides from the synthetic model: assumptions, not Census figures. */
-    model: {
-      age: rows((c) => c.age, AGES),
-      income: rows((c) => c.income, INCOME_BANDS),
-      zone: rows((c) => c.zone, ZONES),
-      household: rows(householdBand, HOUSEHOLD_BANDS),
-    },
-  };
-};
-
-const HOUSEHOLD_BANDS = { "1": "1 morador", "2": "2 moradores", "3-4": "3 ou 4 moradores", "5+": "5 ou mais" };
-const householdBand = (c: Consumer) => (c.household <= 2 ? String(c.household) : c.household <= 4 ? "3-4" : "5+");
