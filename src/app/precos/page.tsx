@@ -26,7 +26,7 @@ const OFFERS = [
     billing: "Cobrança por projeto",
     purpose: "Para explorar em quais cidades vale investigar uma expansão.",
     includes: [
-      "Definição da cidade de referência e dos destinos.",
+      "Referência consolidada das cidades atendidas e comparação por grupos de perfil.",
       "Triagem exploratória com dados do Cestinha e do Censo.",
       "Proposta de pesquisa amostral no destino, incluindo não usuários do app.",
     ],

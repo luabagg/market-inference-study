@@ -15,7 +15,7 @@ export default function MethodsPage() {
         </li>
         <li className="py-5">
           <h2 className="text-[16px] font-medium">2. Onde expandir</h2>
-          <p className="mt-2 text-[14px] leading-relaxed text-slate">Usamos uma cidade onde a marca já é oferecida e os dados do Censo para sugerir onde pesquisar. A projeção supõe hábitos semelhantes por zona, sem comprovar demanda.</p>
+          <p className="mt-2 text-[14px] leading-relaxed text-slate">Consolidamos todas as cidades atendidas e projetamos por grupos. Os totais por zona vêm do Censo; os perfis de renda, idade, escolaridade e família são simulados. Isso não comprova demanda.</p>
         </li>
         <li className="py-5">
           <h2 className="text-[16px] font-medium">3. Pesquisa local proposta</h2>

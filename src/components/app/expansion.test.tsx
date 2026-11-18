@@ -5,7 +5,10 @@ import { Expansion } from "./expansion";
 
 test("expansion suggests research destinations without presenting the projection as verified demand", () => {
   const html = renderToStaticMarkup(<Expansion data={getDashboardData()} />);
-  expect(html).toContain("1. Defina sua referência");
+  expect(html).toContain("1. Escolha o produto e o perfil");
+  expect(html).toContain("Referência consolidada:");
+  expect(html).toContain("Zona × renda × idade");
+  expect(html).not.toContain("Cidade de referência");
   expect(html).toContain("2. Cidades sugeridas para expansão");
   expect(html).toContain("3. Investigue a cidade escolhida");
   expect(html).toContain("Mais famílias");

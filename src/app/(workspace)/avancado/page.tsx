@@ -11,7 +11,7 @@ export default function ExpansionMethodologyPage() {
         <header className="max-w-[760px]">
           <h1 className="text-[34px] leading-tight font-medium tracking-[-0.035em]">Como sugerimos cidades para pesquisar</h1>
           <p className="mt-4 text-[16px] leading-relaxed text-slate">
-            Partimos das listas de uma cidade onde a marca já é oferecida para sugerir destinos a investigar.
+            Consolidamos as listas de todas as cidades onde a marca já é oferecida para sugerir destinos a investigar.
             O MVP entrega uma triagem exploratória. A pesquisa amostral na cidade escolhida é uma etapa proposta, ainda não realizada.
           </p>
         </header>
@@ -19,25 +19,34 @@ export default function ExpansionMethodologyPage() {
         <section className="space-y-4">
           <h2 className="text-[22px] font-medium">1. Medir o comportamento na origem</h2>
           <p className="max-w-[760px] text-[15px] leading-relaxed text-slate">
-            Calculamos, separadamente entre usuários urbanos e rurais, a proporção de domicílios que listaram a marca
+            Calculamos, dentro de cada grupo de perfil, a proporção de domicílios que listaram a marca
             ao menos uma vez no período de {PERIODO_LABEL}. Cada domicílio conta uma vez, mesmo quando criou várias listas.
           </p>
           <p className="rounded-lg border border-line bg-white p-4 font-mono text-[13px] leading-relaxed">
-            taxa por zona = domicílios que listaram a marca ÷ domicílios do app naquela zona
+            taxa por grupo = soma dos domicílios que listaram a marca ÷ soma dos domicílios do app no grupo
           </p>
         </section>
 
         <section className="space-y-4">
           <h2 className="text-[22px] font-medium">2. Projetar para o destino</h2>
           <p className="max-w-[760px] text-[15px] leading-relaxed text-slate">
-            Aplicamos as taxas da origem à quantidade de domicílios urbanos e rurais do destino, segundo o
-            Censo {IBGE_YEARS.census}. A hipótese é que o comportamento dentro de cada zona seria igual nas duas cidades
+            Somamos domicílios e ocorrências de todas as cidades atendidas, inclusive as de baixa procura, sem média simples dos percentuais municipais.
+            Aplicamos as taxas consolidadas à quantidade de domicílios de cada grupo no destino.
+            No modo por zona, os totais vêm do Censo {IBGE_YEARS.census}. A hipótese é que o comportamento dentro de cada grupo seria igual entre cidades
             e entre usuários e não usuários do app.
           </p>
           <div className="space-y-3 rounded-lg border border-line bg-white p-4 font-mono text-[13px] leading-relaxed">
-            <p>total projetado = taxa urbana da origem × domicílios urbanos do destino + taxa rural da origem × domicílios rurais do destino</p>
+            <p>total projetado = soma de (taxa consolidada do grupo × domicílios do grupo no destino)</p>
             <p>taxa projetada = total projetado ÷ total de domicílios do destino</p>
           </div>
+          <p className="max-w-[760px] text-[14px] leading-relaxed text-slate">
+            Os modos zona × renda, zona × idade, zona × escolaridade, zona × tamanho da família e zona × renda × idade
+            usam distribuições conjuntas simuladas, não observadas no Censo. A composição vem de todos os domicílios
+            sintéticos do destino, incluindo não usuários, e é ajustada aos totais censitários de cada zona.
+            O arredondamento distribui os maiores restos para preservar esses totais.
+            Idade e escolaridade descrevem o cadastro sintético, não todos os moradores; renda usa as faixas do gerador.
+            Grupos familiares são 1–2, 3–4 e 5 ou mais pessoas.
+          </p>
           <p className="max-w-[760px] text-[14px] leading-relaxed text-slate">
             O consumo observado no destino não entra nesse cálculo. O resultado indica quantos domicílios listariam
             a marca sob essa hipótese, sem prever unidades vendidas ou faturamento.
@@ -66,7 +75,8 @@ export default function ExpansionMethodologyPage() {
         <details className="space-y-4 rounded-xl border border-line bg-white p-5">
           <summary className="cursor-pointer text-[16px] font-medium">Checagem exploratória com cidades atendidas</summary>
           <p className="max-w-[760px] text-[15px] leading-relaxed text-slate">
-            Quando a marca já é oferecida no destino, seu comportamento observado pode ser reservado para uma checagem.
+            Uma checagem futura deve retirar todos os usuários da cidade avaliada da referência consolidada.
+            Quando a marca já é oferecida no destino, seu comportamento observado pode ser reservado para essa checagem.
             Para comparar a mesma base, aplicamos
             as taxas da origem à composição urbana e rural dos usuários do destino, em vez de usar a composição
             de toda a cidade. Depois comparamos a taxa prevista com a proporção que realmente listou a marca no app.
@@ -84,12 +94,13 @@ export default function ExpansionMethodologyPage() {
         <section className="space-y-4">
           <h2 className="text-[22px] font-medium">O que essa comparação não resolve</h2>
           <p className="max-w-[760px] text-[15px] leading-relaxed text-slate">
-            Usuários do Cestinha podem ter hábitos diferentes dos demais moradores. A divisão urbana e rural
-            não controla renda, preços, concorrência ou distribuição. Um bom resultado em um par de cidades
+            Usuários do Cestinha podem ter hábitos diferentes dos demais moradores. Perfis simulados não substituem
+            distribuições demográficas oficiais compatíveis. Não controlamos preços, concorrência ou distribuição. Um bom resultado em um par de cidades
             não demonstra que a projeção funcionará em outros mercados.
           </p>
           <p className="max-w-[760px] text-[15px] leading-relaxed text-slate">
-            Sem taxas publicáveis na origem para as zonas presentes no destino, não calculamos o cenário.
+            Sem pelo menos 10 domicílios na referência de cada grupo povoado do destino, não calculamos o cenário.
+            Também bloqueamos perfis demográficos sem composição sintética em uma zona povoada. Não preenchemos taxas ausentes com zero nem com o comportamento dos não usuários.
             Sem observações publicáveis da marca no destino, essa checagem não é possível. Ausência de oferta não
             significa falta de interesse. Os dados desta demonstração
             são simulados; não publicamos uma margem amostral para essa transferência entre cidades.

@@ -4,15 +4,20 @@ import type { Zona } from "@/mundo/gerador/tipos";
  * Returns null if a populated target zone lacks a valid source rate or if the target has no households.
  */
 export function projectExpansion(rates: Record<Zona, number | null>, households: Record<Zona, number>) {
+  return projectProfile(rates, households);
+}
+
+export function projectProfile(rates: Record<string, number | null>, households: Record<string, number> | null) {
+  if (!households) return null;
   let total = 0;
   let listed = 0;
-  for (const zone of ["urbana", "rural"] as const) {
+  for (const zone of Object.keys(households)) {
     const count = households[zone];
     const rate = rates[zone];
     if (!Number.isSafeInteger(count) || count < 0) return null;
     total += count;
     if (count === 0) continue;
-    if (rate === null || !Number.isFinite(rate) || rate < 0 || rate > 1) return null;
+    if (rate == null || !Number.isFinite(rate) || rate < 0 || rate > 1) return null;
     listed += rate * count;
   }
   return total === 0 ? null : { rate: listed / total, households: total, listed };

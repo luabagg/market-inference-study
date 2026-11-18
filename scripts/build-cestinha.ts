@@ -75,7 +75,7 @@ await save("data/generated/cestinha.json.gz", {
   listas: Object.fromEntries(Object.entries(listas).map(([key, value]) => [key, typeof value === "number" ? value : Array.from(value)])),
 });
 await save("public/data/population.json.gz", state);
-const dashboard = buildDashboardData(users, regions, scenario);
+const dashboard = buildDashboardData(users, regions, scenario, state);
 await save("data/generated/dashboard.json", dashboard);
 await save("public/data/company.json.gz", dashboard.company);
 await save("data/generated/landing.json", buildLandingFacts(users));

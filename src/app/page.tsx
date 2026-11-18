@@ -138,8 +138,8 @@ export default function Home() {
           <ol className="mt-12 grid divide-y divide-line overflow-hidden rounded-xl border border-line bg-white lg:grid-cols-3 lg:divide-x lg:divide-y-0">
             <Step
               n="1"
-              title="Defina a cidade de origem"
-              body="Escolha uma cidade onde a marca já é oferecida e observe como ela aparece nas listas do Cestinha."
+              title="Escolha o produto e o perfil"
+              body="Consolidamos as listas de todas as cidades atendidas. Compare por zona ou explore perfis demográficos simulados."
             />
             <Step
               n="2"
