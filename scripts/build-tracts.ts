@@ -1,5 +1,5 @@
 // Census 2022 tracts (setores censitários) of RS: where households actually live.
-// Run with: pnpm data:setores
+// Run with: pnpm data:tracts
 //
 // Source: IBGE, Censo 2022, "Agregados por setores censitários", malha com atributos
 // (GeoPackage of RS, ~55 MB). Downloaded once into .cache/ (gitignored) and read with
@@ -111,7 +111,7 @@ for (const row of rows) {
   ruralHouseholds += rural * row.v0007;
 }
 
-await writeFile("src/mundo/ibge/setores.json", JSON.stringify({ censusYear: 2022, municipalities: byMunicipality }));
+await writeFile("src/world/ibge/tracts.json", JSON.stringify({ censusYear: 2022, municipalities: byMunicipality }));
 console.log(
   `${rows.length} setores com domicílios em ${Object.keys(byMunicipality).length} municípios, ` +
     `${households.toLocaleString("pt-BR")} domicílios, ${((100 * ruralHouseholds) / households).toFixed(1)}% rurais`,

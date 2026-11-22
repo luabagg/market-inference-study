@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { getPopulation } from "@/mundo/population-data";
+import { getPopulation } from "@/world/population-data";
 import { buildLandingFacts } from "./landing-facts";
 
 test("landing statistics include every app household and do not invent results for an absent age group", () => {

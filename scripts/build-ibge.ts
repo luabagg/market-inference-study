@@ -93,10 +93,10 @@ const municipalities = localidades.map((loc) => {
   };
 });
 
-await mkdir("src/mundo/ibge", { recursive: true });
+await mkdir("src/world/ibge", { recursive: true });
 await mkdir("public/geo", { recursive: true });
 await writeFile(
-  "src/mundo/ibge/municipalities.json",
+  "src/world/ibge/municipalities.json",
   JSON.stringify({ gdpYear: Number(pibYear), sectorYear: SECTOR_YEAR, censusYear: 2022, municipalities }),
 );
 await writeFile("public/geo/rs-municipios.topo.json", JSON.stringify(rsMesh));

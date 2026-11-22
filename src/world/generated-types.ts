@@ -1,11 +1,11 @@
-import type { Cadastro } from "./gerador/tipos";
+import type { HouseholdRegistration } from "./generator/types";
 import type { Consumer } from "./population";
 import type { ProductId, Tier } from "./products";
 
 export type MapCustomer = Pick<Consumer, "municipality" | "lon" | "lat" | "lists">;
 
 export type AppDataExample = {
-  cadastro: Cadastro;
+  cadastro: HouseholdRegistration;
   consumer: Consumer;
   lists: {
     day: number;

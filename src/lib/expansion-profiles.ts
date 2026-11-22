@@ -1,4 +1,4 @@
-import { AGES, EDUCATION, INCOME_BANDS, ZONES, type Consumer } from "@/mundo/population";
+import { AGES, EDUCATION, INCOME_BANDS, ZONES, type Consumer } from "@/world/population";
 import { summarizeProducts } from "./consumption";
 
 export const EXPANSION_PROFILES = {

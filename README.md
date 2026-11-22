@@ -18,7 +18,7 @@ pnpm test         # gabarito das apostilas + propriedades do simulador
 | `/app/expansao` | “Onde expandir”: referência consolidada de todas as cidades atendidas e comparação por zona ou perfis simulados. O destino selecionado apresenta uma proposta de pesquisa amostral local, ainda não realizada. |
 | `/app/mapa` | Entrada da demonstração: localização dos clientes por categoria e acesso à triagem de cidades. O mapa não distingue regiões intermediárias. |
 | `/app/metodos` | Resumo em três passos: resultados, triagem de cidades e pesquisa local proposta. Detalhes técnicos ficam recolhidos em um link separado. |
-| `/fontes` | Fontes dos dados públicos e aviso sobre os dados simulados. Vem de `src/mundo/sources.ts`. |
+| `/fontes` | Fontes dos dados públicos e aviso sobre os dados simulados. Vem de `src/world/sources.ts`. |
 | `/avancado` | Metodologia de expansão: cálculo na origem, projeção censitária, proposta de pesquisa local e limitações. A checagem exploratória em cidades atendidas fica recolhida. |
 | `/estudo-cestinha` | Estudo dos usuários do Cestinha, separado do produto: AAS, estratificada, sistemática, HT, comparação de métodos, viés de cobertura e laboratório livre. |
 
@@ -62,18 +62,18 @@ O "ticket médio do consumidor" é a média, entre consumidores, do valor médio
 
 ## Onde fica a estatística
 
-Toda a teoria de amostragem está em `src/estatistica/`, sem React e sem conhecer consumidores.
+Toda a teoria de amostragem está em `src/statistics/`, sem React e sem conhecer consumidores.
 
 ```
-src/estatistica/
-  tipos.ts        contrato MotorAmostragem (AAS, AES, AS, HT), na notação das apostilas
-  referencia.ts   implementação pronta, com a seção da apostila em cada fórmula
-  aluno.ts        o mesmo contrato com stubs, para você escrever
-  index.ts        escolhe qual motor o app usa
-  motor.test.ts   exemplos resolvidos das Partes I a IV como gabarito
+src/statistics/
+  types.ts         contrato SamplingEngine (AAS, AES, AS, HT), na notação das apostilas
+  reference.ts     implementação pronta, com a seção da apostila em cada fórmula
+  student.ts       o mesmo contrato com stubs, para você escrever
+  index.ts         escolhe qual motor o app usa
+  engine.test.ts   exemplos resolvidos das Partes I a IV como gabarito
 ```
 
-A base simulada (municípios e setores do IBGE, mercados, produtos e o gerador de cadastros e listas) fica toda em `src/mundo/`. Para trabalhar nas contas não é preciso abrir essa pasta.
+A base simulada (municípios e setores do IBGE, mercados, produtos e o gerador de cadastros e listas) fica toda em `src/world/`. Para trabalhar nas contas não é preciso abrir essa pasta.
 
 O resto do app só monta entradas e lê saídas. `src/sampling/` recebe o motor como parâmetro (injeção simples, sem container):
 
@@ -86,11 +86,11 @@ O resto do app só monta entradas e lê saídas. `src/sampling/` recebe o motor 
 ### Usar o seu motor
 
 ```bash
-MOTOR=aluno pnpm test               # roda o gabarito contra src/estatistica/aluno.ts
+MOTOR=aluno pnpm test               # roda o gabarito contra src/statistics/student.ts
 NEXT_PUBLIC_MOTOR=aluno pnpm dev    # app inteiro usando o seu motor
 ```
 
-Com o motor do aluno, o laboratório de amostragem para na primeira função ainda não implementada. A homepage, Resultados e Expansão não precisam desse motor. Os testes de `motor.test.ts` vêm dos exemplos resolvidos das apostilas.
+Com o motor do aluno, o laboratório de amostragem para na primeira função ainda não implementada. A homepage, Resultados e Expansão não precisam desse motor. Os testes de `engine.test.ts` vêm dos exemplos resolvidos das apostilas.
 
 ## Dados
 
@@ -98,11 +98,11 @@ A demo cobre só o **Rio Grande do Sul** (497 municípios), para cada cidade ter
 
 ### Gerar e carregar os arquivos
 
-O período da análise é definido em `src/mundo/periodo.ts`: `PERIODO.inicio` é a data inicial (`AAAA-MM-DD`) e `PERIODO.dias` é a duração, incluindo o primeiro dia. A configuração atual cobre 01/08/2026 a 29/10/2026 (90 dias). As datas das listas e os rótulos das telas usam essa configuração; os cálculos mensais consideram meses de 30 dias.
+O período da análise é definido em `src/world/period.ts`: `ANALYSIS_PERIOD.inicio` é a data inicial (`AAAA-MM-DD`) e `ANALYSIS_PERIOD.dias` é a duração, incluindo o primeiro dia. A configuração atual cobre 01/08/2026 a 29/10/2026 (90 dias). As datas das listas e os rótulos das telas usam essa configuração; os cálculos mensais consideram meses de 30 dias.
 
 Após alterar o período, execute `pnpm data:cestinha` novamente e reinicie o servidor. Em produção, refaça também o build.
 
-Execute `pnpm data:cestinha` para rodar `scripts/build-cestinha.ts`. O script usa a semente e os comportamentos de `src/mundo/population.ts` e grava:
+Execute `pnpm data:cestinha` para rodar `scripts/build-cestinha.ts`. O script usa a semente e os comportamentos de `src/world/population.ts` e grava:
 
 | Arquivo | Conteúdo |
 | --- | --- |
@@ -114,7 +114,7 @@ Execute `pnpm data:cestinha` para rodar `scripts/build-cestinha.ts`. O script us
 | `public/data/app-examples.json.gz` | Exemplos de cadastros e listas exibidos no laboratório, sem baixar a tabela bruta completa. |
 | `public/data/company.json.gz` | Nome do cenário ativo e regiões intermediárias do IBGE atendidas pela empresa. |
 
-O app não executa o gerador nem a consolidação. Os leitores do servidor ficam em `src/mundo/population-data.ts` e `src/lib/generated-data.ts`. O navegador carrega arquivos estáticos com `src/lib/load-generated.ts`, que descomprime gzip e reutiliza os downloads.
+O app não executa o gerador nem a consolidação. Os leitores do servidor ficam em `src/world/population-data.ts` e `src/lib/generated-data.ts`. O navegador carrega arquivos estáticos com `src/lib/load-generated.ts`, que descomprime gzip e reutiliza os downloads.
 
 Os arquivos gerados são locais e estão no `.gitignore`. Gere-os também no ambiente de deploy antes de `pnpm build`. Se mudar o gerador ou os dados públicos, execute `pnpm data:cestinha` novamente e reinicie o servidor; em produção, refaça o build. Arquivos ausentes geram uma mensagem com o comando, sem geração automática durante a navegação.
 
@@ -146,26 +146,26 @@ Os cenários mantêm a mesma semente, cadastros, datas e lojas. A região muda a
 Para trocar os arquivos ativos sem gerar novamente:
 
 ```bash
-pnpm data:cenario porto-alegre
-pnpm data:cenario serra
+pnpm data:scenario porto-alegre
+pnpm data:scenario serra
 ```
 
 Após trocar, reinicie o servidor e recarregue a página. No build de produção, gere novamente as páginas. A interface mostra a região e o nome do cenário ativo.
 
 | Camada | Origem | Arquivo |
 | --- | --- | --- |
-| Municípios do RS, região geográfica intermediária, centroide | IBGE (malha municipal e localidades) | `src/mundo/ibge/municipalities.json` |
+| Municípios do RS, região geográfica intermediária, centroide | IBGE (malha municipal e localidades) | `src/world/ibge/municipalities.json` |
 | População 2022 | Censo, SIDRA tabela 4709 | idem |
 | PIB per capita 2023 | PIB dos Municípios, SIDRA tabela 5938 | idem |
 | Valor adicionado por atividade 2021 (agropecuária, indústria, serviços, administração pública) | PIB dos Municípios, SIDRA tabela 5938 (2022 e 2023 ainda sem abertura) | idem |
 | População urbana e rural 2022 | Censo, SIDRA tabela 9923 | idem |
 | Malha do RS para o mapa | IBGE, TopoJSON qualidade máxima | `public/geo/rs-municipios.topo.json` |
-| 25.228 setores censitários com domicílios: um ponto dentro do setor, domicílios ocupados e situação urbana/rural | Censo 2022, agregados por setores (malha com atributos) | `src/mundo/ibge/setores.json` |
-| Grade de pontos do Brasil (landing) | IBGE, malha nacional e Censo | `src/mundo/ibge/brazil-dots.json` |
-| 3.371 mercados do RS (posição, nome, tipo) | © OpenStreetMap contributors, ODbL, via Overpass | `src/mundo/osm/stores.json` |
+| 25.228 setores censitários com domicílios: um ponto dentro do setor, domicílios ocupados e situação urbana/rural | Censo 2022, agregados por setores (malha com atributos) | `src/world/ibge/tracts.json` |
+| Grade de pontos do Brasil (landing) | IBGE, malha nacional e Censo | `src/world/ibge/brazil-dots.json` |
+| 3.371 mercados do RS (posição, nome, tipo) | © OpenStreetMap contributors, ODbL, via Overpass | `src/world/osm/stores.json` |
 | Cadastros e listas do app | sintético, semente fixa | `data/generated/cestinha.json.gz`, gerado por `pnpm data:cestinha` |
 
-A lista completa, com links, está em `/fontes` (`src/mundo/sources.ts`). `pnpm data:ibge` baixa os dados do RS de novo; `pnpm data:dots` refaz a grade do Brasil; `pnpm data:stores` baixa os mercados do OpenStreetMap; `pnpm data:setores` baixa a malha de setores do Censo (55 MB, guardada em `.cache/`, fora do git) e resume em `setores.json`.
+A lista completa, com links, está em `/fontes` (`src/world/sources.ts`). `pnpm data:ibge` baixa os dados do RS de novo; `pnpm data:dots` refaz a grade do Brasil; `pnpm data:stores` baixa os mercados do OpenStreetMap; `pnpm data:tracts` baixa a malha de setores do Censo (55 MB, guardada em `.cache/`, fora do git) e resume em `tracts.json`.
 
 Os mercados são lojas reais: 188 atacarejos (tag `shop=wholesale` ou nome de rede de atacarejo, como Atacadão e Stok Center), 2.131 supermercados e 1.052 mercadinhos e lojas de conveniência. A atividade das listas ligada a elas é sintética, então a demo mostra resultados por tipo de loja e nunca por rede; o nome só aparece como rótulo no mapa e nos exemplos de listas.
 
@@ -173,25 +173,25 @@ Os mercados são lojas reais: 188 atacarejos (tag `shop=wholesale` ou nome de re
 
 - **RS (população):** 100 mil domicílios sintéticos, um modelo em escala do estado distribuído pelos municípios conforme o Censo. Só serve para medir o viés de cobertura.
 - **Dados do app:** os cerca de 60 mil domicílios que usam o Cestinha e as cerca de 390 mil listas deles no trimestre (1º de agosto a 29 de outubro de 2026). Cada lista tem dia, valor, o mercado onde vai ser comprada e, para cada categoria acompanhada, a linha listada (Reserva, Clássico ou outra marca) e a quantidade.
-- **Cadastro (marco amostral):** uma linha por usuário, montada a partir das listas por `src/mundo/gerador/consolidar.ts`. Não é o RS: o app tem mais gente de Porto Alegre, das cidades ricas e jovem.
+- **Cadastro (marco amostral):** uma linha por usuário, montada a partir das listas por `src/world/generator/consolidation.ts`. Não é o RS: o app tem mais gente de Porto Alegre, das cidades ricas e jovem.
 - **Amostra do laboratório:** os consumidores sorteados pelo plano acadêmico. Cada um tem π e w = 1/π. Os resultados comerciais usam todos os usuários.
 - **Listas:** observações. A unidade amostral é o consumidor, não a lista.
-- **Cliente B2B:** a Serra Azul Alimentos, fictícia, com uma linha premium (Reserva) e uma de preço acessível (Clássico) em cada categoria (`src/mundo/products.ts`).
+- **Cliente B2B:** a Serra Azul Alimentos, fictícia, com uma linha premium (Reserva) e uma de preço acessível (Clássico) em cada categoria (`src/world/products.ts`).
 
-### Como os dados do app são gerados (`src/mundo/gerador/`)
+### Como os dados do app são gerados (`src/world/generator/`)
 
 O gerador é o segundo "motor" do projeto: separado do resto, para dar para apresentar como a base foi feita.
 
 ```ts
-const { cadastros, listas } = new GeradorDePopulacao({ semente: 20_260_901, tamanho: 100_000 })
-  .adicionarComportamento(familiaRural)
-  .adicionarComportamento(jovemDeCapital)
+const { cadastros, listas } = new PopulationGenerator({ semente: 20_260_901, tamanho: 100_000 })
+  .addBehavior(ruralFamily)
+  .addBehavior(youngCapitalHousehold)
   // ...
-  .gerar();
-const consumidores = consolidar(cadastros, listas);
+  .generate();
+const consumers = consolidateConsumers(cadastros, listas);
 ```
 
-Um comportamento (`src/mundo/gerador/tipos.ts`) é um tipo de consumidor com:
+Um comportamento (`src/world/generator/types.ts`) é um tipo de consumidor com:
 
 - `peso(contexto)`: chance relativa de aparecer, dado município, zona urbana/rural, renda da cidade e peso da agropecuária;
 - uma função por atributo, chamadas nesta ordem: `moradores`, `salario`, `escolaridade`, `idade`, `frequencia`, `tamanhoDaCompra`. Cada uma recebe um objeto de sorteio (`logNormal`, `poisson`, `categorica`...) e os atributos já sorteados, então o valor da compra pode depender do tamanho da família, por exemplo;
@@ -210,7 +210,7 @@ Para cada domicílio, o gerador sorteia, em ordem:
 7. As listas do trimestre: uma a cada 7, 14 ou 30 dias conforme o hábito, com variação e 12% de idas puladas. Cada lista vai para um tipo de mercado sorteado por `tiposDeLoja` e, dentro do tipo, para a loja mais próxima do setor da pessoa. Cada categoria entra com uma chance que cresce com o tamanho da lista; a marca é a de sempre em 80% das vezes; a quantidade cresce com o número de moradores. O valor é o resto da compra (`tamanhoDaCompra`) mais os itens acompanhados, a preço de tabela.
 8. O endereço: um ponto ao redor do centro do setor sorteado, sem sair dele.
 
-`consolidar` faz o papel do time de dados: ticket = média do valor das listas; gasto por mês = total do trimestre / 3; hábito observado pela quantidade de listas (até 4 = compra do mês, até 8 = quinzenal, acima = semanal); "listou Café Reserva" = alguma lista do trimestre teve o item; "planejou lista para atacarejo" = alguma lista apontou para um atacarejo; mercado principal = a loja que mais aparece nas listas. A apresentação mostra, para um usuário, as listas e a linha que sai delas. Quem não usa o app também ganha listas: elas definem o valor real do RS.
+`consolidateConsumers` faz o papel do time de dados: ticket = média do valor das listas; gasto por mês = total do trimestre / 3; hábito observado pela quantidade de listas (até 4 = compra do mês, até 8 = quinzenal, acima = semanal); "listou Café Reserva" = alguma lista do trimestre teve o item; "planejou lista para atacarejo" = alguma lista apontou para um atacarejo; mercado principal = a loja que mais aparece nas listas. A apresentação mostra, para um usuário, as listas e a linha que sai delas. Quem não usa o app também ganha listas: elas definem o valor real do RS.
 
 ## Hipóteses e limites
 

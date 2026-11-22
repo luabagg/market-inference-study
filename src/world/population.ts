@@ -1,13 +1,13 @@
 /** Shared population types and labels. Snapshot readers live in population-data.ts; generation runs only in scripts. */
 import {
-  altaRenda,
-  aposentado,
-  classeMediaInterior,
-  familiaBaixaRendaUrbana,
-  familiaRural,
-  jovemDeCapital,
-} from "@/mundo/gerador/comportamentos";
-import type { Escolaridade, FaixaEtaria, Frequencia, Zona } from "@/mundo/gerador/tipos";
+  highIncomeFamily,
+  retiree,
+  smallTownMiddleClassFamily,
+  lowIncomeUrbanFamily,
+  ruralFamily,
+  youngCapitalHousehold,
+} from "@/world/generator/behaviors";
+import type { EducationLevel, AgeBand, ShoppingFrequency, Zone } from "@/world/generator/types";
 import type { CitySize, RegionCode } from "./geography";
 import type { ProductId } from "./products";
 import type { StoreType } from "./stores";
@@ -27,7 +27,7 @@ export type Consumer = {
   region: RegionCode;
   uf: string;
   size: CitySize;
-  zone: Zona;
+  zone: Zone;
   /** Id of the generator behavior that produced this consumer. */
   behavior: string;
   lon: number;
@@ -36,11 +36,11 @@ export type Consumer = {
   income: IncomeBand;
   /** Household income per month, R$. */
   salary: number;
-  education: Escolaridade;
-  age: FaixaEtaria;
+  education: EducationLevel;
+  age: AgeBand;
   household: number;
   /** Observed habit, from the rate of lists in the analysis period. */
-  frequency: Frequencia;
+  frequency: ShoppingFrequency;
   /** Shopping lists in the analysis period. Lists are observations, consumers are units. */
   lists: number;
   /** Average planned value per list, R$. */
@@ -55,7 +55,7 @@ export type Consumer = {
   mainStore: number;
 };
 
-export const BEHAVIORS = [familiaRural, familiaBaixaRendaUrbana, classeMediaInterior, jovemDeCapital, aposentado, altaRenda];
+export const BEHAVIORS = [ruralFamily, lowIncomeUrbanFamily, smallTownMiddleClassFamily, youngCapitalHousehold, retiree, highIncomeFamily];
 
 export const INCOME_BANDS: Record<IncomeBand, string> = {
   alta: "Renda alta",
@@ -63,13 +63,13 @@ export const INCOME_BANDS: Record<IncomeBand, string> = {
   baixa: "Renda baixa",
 };
 
-export const FREQUENCIES: Record<Frequencia, string> = {
+export const FREQUENCIES: Record<ShoppingFrequency, string> = {
   semanal: "Semanal",
   quinzenal: "Quinzenal",
   mensal: "Mensal",
 };
 
-export const AGES: Record<FaixaEtaria, string> = {
+export const AGES: Record<AgeBand, string> = {
   "18-24": "18 a 24 anos",
   "25-34": "25 a 34 anos",
   "35-44": "35 a 44 anos",
@@ -77,9 +77,9 @@ export const AGES: Record<FaixaEtaria, string> = {
   "60+": "60 anos ou mais",
 };
 
-export const ZONES: Record<Zona, string> = { urbana: "Zona urbana", rural: "Zona rural" };
+export const ZONES: Record<Zone, string> = { urbana: "Zona urbana", rural: "Zona rural" };
 
-export const EDUCATION: Record<Escolaridade, string> = {
+export const EDUCATION: Record<EducationLevel, string> = {
   fundamental: "Até o fundamental",
   medio: "Ensino médio",
   superior: "Ensino superior",

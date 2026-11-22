@@ -2,11 +2,11 @@
  * Os seis comportamentos que formam a base sintética. Os valores são
  * suposições plausíveis para o Brasil de 2026, não estimativas oficiais.
  * Para criar um novo, copie um objeto, mude os números e registre com
- * `BEHAVIORS` em `src/mundo/population.ts` e execute `pnpm data:cestinha`.
+ * `BEHAVIORS` em `src/world/population.ts` e execute `pnpm data:cestinha`.
  */
-import type { Comportamento } from "./tipos";
+import type { ConsumerBehavior } from "./types";
 
-export const familiaRural: Comportamento = {
+export const ruralFamily: ConsumerBehavior = {
   id: "familia-rural",
   nome: "Família grande da zona rural",
   descricao: "Casa cheia, renda baixa, uma compra grande por mês na cidade mais próxima.",
@@ -24,7 +24,7 @@ export const familiaRural: Comportamento = {
   afinidadeComApp: -0.9,
 };
 
-export const familiaBaixaRendaUrbana: Comportamento = {
+export const lowIncomeUrbanFamily: ConsumerBehavior = {
   id: "baixa-renda-urbana",
   nome: "Família de baixa renda na cidade",
   descricao: "Vive na periferia, recebe no começo do mês e concentra a compra logo depois.",
@@ -42,7 +42,7 @@ export const familiaBaixaRendaUrbana: Comportamento = {
   afinidadeComApp: 0,
 };
 
-export const classeMediaInterior: Comportamento = {
+export const smallTownMiddleClassFamily: ConsumerBehavior = {
   id: "classe-media-interior",
   nome: "Família de classe média do interior",
   descricao: "Carro na garagem, compra quinzenal no supermercado do bairro, troca de marca na promoção.",
@@ -60,7 +60,7 @@ export const classeMediaInterior: Comportamento = {
   afinidadeComApp: 0.3,
 };
 
-export const jovemDeCapital: Comportamento = {
+export const youngCapitalHousehold: ConsumerBehavior = {
   id: "jovem-capital",
   nome: "Jovem ou casal sem filhos na capital",
   descricao: "Mora em apartamento, faz várias listas pequenas por semana e paga mais por conveniência.",
@@ -77,7 +77,7 @@ export const jovemDeCapital: Comportamento = {
   afinidadeComApp: 1.2,
 };
 
-export const aposentado: Comportamento = {
+export const retiree: ConsumerBehavior = {
   id: "aposentado",
   nome: "Aposentado",
   descricao: "Mora sozinho ou com o cônjuge, vai ao mercado várias vezes por semana e é fiel à marca.",
@@ -94,7 +94,7 @@ export const aposentado: Comportamento = {
   afinidadeComApp: -1.2,
 };
 
-export const altaRenda: Comportamento = {
+export const highIncomeFamily: ConsumerBehavior = {
   id: "alta-renda",
   nome: "Família de alta renda",
   descricao: "Bairro nobre, compra semanal e listas com marcas importadas e premium.",
@@ -111,11 +111,11 @@ export const altaRenda: Comportamento = {
   afinidadeComApp: 0.7,
 };
 
-export const COMPORTAMENTOS = [
-  familiaRural,
-  familiaBaixaRendaUrbana,
-  classeMediaInterior,
-  jovemDeCapital,
-  aposentado,
-  altaRenda,
+export const DEFAULT_BEHAVIORS = [
+  ruralFamily,
+  lowIncomeUrbanFamily,
+  smallTownMiddleClassFamily,
+  youngCapitalHousehold,
+  retiree,
+  highIncomeFamily,
 ];

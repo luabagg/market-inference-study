@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import type { MapCustomer } from "@/mundo/generated-types";
+import type { MapCustomer } from "@/world/generated-types";
 import type { DashboardData } from "@/lib/analysis";
-import { PRODUCTS, productById, type ProductId } from "@/mundo/products";
-import { PERIODO_LABEL } from "@/mundo/periodo";
+import { PRODUCTS, productById, type ProductId } from "@/world/products";
+import { ANALYSIS_PERIOD_LABEL } from "@/world/period";
 import { loadGeneratedJson } from "@/lib/load-generated";
 import { int } from "@/lib/format";
 import { BrazilCanvas } from "./brazil-canvas";
@@ -55,7 +55,7 @@ export function UsersMap() {
         {[
           ["Famílias nesta categoria", ready && !loaded.error ? int(units.length) : "—"],
           ["Listas desses clientes", ready && !loaded.error ? int(units.reduce((sum, user) => sum + user.lists, 0)) : "—"],
-          ["Período analisado", PERIODO_LABEL],
+          ["Período analisado", ANALYSIS_PERIOD_LABEL],
         ].map(([label, value]) => (
           <div key={label} className="bg-white px-5 py-4">
             <dt className="text-[12px] text-muted">{label}</dt>

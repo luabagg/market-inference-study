@@ -5,22 +5,22 @@
  * (unidades). Este passo junta as listas de cada pessoa ao seu cadastro e
  * calcula as variáveis que os estudos medem.
  */
-import { MUNICIPALITIES } from "@/mundo/geography";
-import type { Consumer } from "@/mundo/population";
-import { PRODUCTS } from "@/mundo/products";
-import { PERIODO } from "@/mundo/periodo";
-import { STORES } from "@/mundo/stores";
-import type { Cadastro, Frequencia, TabelaDeListas } from "./tipos";
+import { MUNICIPALITIES } from "@/world/geography";
+import type { Consumer } from "@/world/population";
+import { PRODUCTS } from "@/world/products";
+import { ANALYSIS_PERIOD } from "@/world/period";
+import { STORES } from "@/world/stores";
+import type { HouseholdRegistration, ShoppingFrequency, ShoppingListTable } from "./types";
 
 /**
  * Classifica o hábito pela taxa de listas, usando meses de 30 dias.
  */
-export const frequenciaObservada = (listas: number): Frequencia => {
-  const listasPorMes = listas / (PERIODO.dias / 30);
+export const observedFrequency = (listas: number): ShoppingFrequency => {
+  const listasPorMes = listas / (ANALYSIS_PERIOD.dias / 30);
   return listasPorMes <= 4 / 3 ? "mensal" : listasPorMes <= 8 / 3 ? "quinzenal" : "semanal";
 };
 
-export const consolidar = (cadastros: Cadastro[], listas: TabelaDeListas): Consumer[] => {
+export const consolidateConsumers = (cadastros: HouseholdRegistration[], listas: ShoppingListTable): Consumer[] => {
   const categorias = PRODUCTS.length;
   const quantidade = new Int32Array(cadastros.length);
   const soma = new Float64Array(cadastros.length);
@@ -73,10 +73,10 @@ export const consolidar = (cadastros: Cadastro[], listas: TabelaDeListas): Consu
       education: cadastro.escolaridade,
       age: cadastro.idade,
       household: cadastro.moradores,
-      frequency: frequenciaObservada(quantidade[c]),
+      frequency: observedFrequency(quantidade[c]),
       lists: quantidade[c],
       ticket: Math.round((soma[c] / Math.max(1, quantidade[c])) * 100) / 100,
-      monthlySpend: Math.round((soma[c] / (PERIODO.dias / 30)) * 100) / 100,
+      monthlySpend: Math.round((soma[c] / (ANALYSIS_PERIOD.dias / 30)) * 100) / 100,
       listed,
       storeTypes: {
         atacarejo: (tiposDeLoja[c] & 1) > 0,

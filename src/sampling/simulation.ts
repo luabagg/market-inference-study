@@ -3,12 +3,12 @@
  * asks the engine to draw and estimate, and compares the estimate with the true
  * population parameter (known here because the population is synthetic).
  *
- * All statistics come from the injected `motor`. The only thing computed here
+ * All statistics come from the injected `engine`. The only thing computed here
  * is the population parameter itself, which is a plain census mean, not an
  * estimate.
  */
-import type { Confianca, Estimativa, EstimativaEstratificada, MotorAmostragem, RegraAlocacao, Rng } from "@/estatistica";
-import type { Consumer } from "@/mundo/population";
+import type { ConfidenceLevel, Estimate, StratifiedEstimate, SamplingEngine, AllocationRule, Rng } from "@/statistics";
+import type { Consumer } from "@/world/population";
 import { seededRng } from "@/lib/random";
 import { buildStrata, STRATIFIERS, type StratifierId, type Stratum, variable, type VariableId } from "./variables";
 
@@ -27,7 +27,7 @@ export type SimulationConfig = {
   design: Design;
   n: number;
   stratifyBy: StratifierId;
-  confidence: Confianca;
+  confidence: ConfidenceLevel;
   /** Variable whose Sh drives a Neyman allocation. Defaults to the variable being estimated. */
   allocationVariable?: VariableId;
 };
@@ -50,11 +50,11 @@ export type StratumRow = {
 };
 
 export type SimulationResult = {
-  estimate: Estimativa;
+  estimate: Estimate;
   sample: SampledUnit[];
   strata: StratumRow[] | null;
   /** Systematic only: start r, interval k, units left out so that N = n k, and the v2 estimate. */
-  systematic: { start: number; k: number; excluded: number; v2: Estimativa } | null;
+  systematic: { start: number; k: number; excluded: number; v2: Estimate } | null;
 };
 
 const mean = (values: ArrayLike<number>) => {
@@ -68,7 +68,7 @@ const populationSd = (values: number[]) => {
   return Math.sqrt(values.reduce((acc, v) => acc + (v - m) ** 2, 0) / (values.length - 1));
 };
 
-export const prepareSimulation = (motor: MotorAmostragem, units: Consumer[], config: SimulationConfig) => {
+export const prepareSimulation = (engine: SamplingEngine, units: Consumer[], config: SimulationConfig) => {
   const v = variable(config.variable);
   const y = Float64Array.from(units, v.value);
   const N = units.length;
@@ -79,7 +79,7 @@ export const prepareSimulation = (motor: MotorAmostragem, units: Consumer[], con
   const stratumOf = new Int32Array(N);
   strata.forEach((s, h) => s.units.forEach((u) => (stratumOf[u] = h)));
 
-  const context: PlanContext = { motor, units, y, strata, stratumOf, N, n, config };
+  const context: PlanContext = { engine, units, y, strata, stratumOf, N, n, config };
   const plan = config.design.startsWith("aes")
     ? stratifiedPlan(context)
     : config.design === "as"
@@ -146,7 +146,7 @@ export const repeat = (prepared: PreparedSimulation, times: number, seed: number
 };
 
 type PlanContext = {
-  motor: MotorAmostragem;
+  engine: SamplingEngine;
   units: Consumer[];
   y: Float64Array;
   strata: Stratum[];
@@ -159,7 +159,7 @@ type PlanContext = {
 /** One sampling design: how to draw, how to estimate, and each unit's π. */
 type Plan = {
   sample: (rng: Rng) => Draw;
-  estimate: (draw: Draw) => Estimativa | EstimativaEstratificada;
+  estimate: (draw: Draw) => Estimate | StratifiedEstimate;
   /** `group` is the stratum index for AES, 0 otherwise. */
   inclusion: (unit: number, group: number) => SampledUnit;
   systematic?: (draw: Draw) => NonNullable<SimulationResult["systematic"]>;
@@ -172,23 +172,23 @@ type Plan = {
   variance: number;
 };
 
-const stratifiedPlan = ({ motor, units, y, strata, n, config }: PlanContext): Plan => {
+const stratifiedPlan = ({ engine, units, y, strata, n, config }: PlanContext): Plan => {
   const sizes = strata.map((s) => s.units.length);
   // Neyman needs Sh. A real study would take it from a previous wave or a pilot;
   // here it comes from the frame, which the simulator is allowed to see.
   const allocationValue = config.allocationVariable && variable(config.allocationVariable).value;
   const allocationY = (u: number) => (allocationValue ? allocationValue(units[u]) : y[u]);
-  const allocation = motor.aes.alocar(
+  const allocation = engine.aes.allocate(
     strata.map((s) => ({ Nh: s.units.length, Sh: populationSd(s.units.map(allocationY)) })),
     n,
-    config.design.slice(4) as RegraAlocacao,
+    config.design.slice(4) as AllocationRule,
   );
   return {
     sample: (rng) => ({
-      groups: motor.aes.sortear(sizes, allocation, rng).map((local, h) => local.map((i) => strata[h].units[i])),
+      groups: engine.aes.draw(sizes, allocation, rng).map((local, h) => local.map((i) => strata[h].units[i])),
     }),
     estimate: (draw) =>
-      motor.aes.estimarMedia(
+      engine.aes.estimateMean(
         draw.groups.map((g, h) => ({ Nh: sizes[h], valores: g.map((u) => y[u]) })),
         config.confidence,
       ),
@@ -206,18 +206,18 @@ const stratifiedPlan = ({ motor, units, y, strata, n, config }: PlanContext): Pl
 // The list is ordered north to south, which spreads the sample across latitudes
 // like an implicit geographic stratification. The last N - nk units are left out
 // so that N = nk, as the apostila's formulas require.
-const systematicPlan = ({ motor, units, y, stratumOf, N, n, config }: PlanContext): Plan => {
+const systematicPlan = ({ engine, units, y, stratumOf, N, n, config }: PlanContext): Plan => {
   const ordered = Array.from({ length: N }, (_, i) => i).sort((a, b) => units[b].lat - units[a].lat);
   const k = Math.floor(N / n);
   const listSize = n * k;
-  const pi = motor.aas.probInclusao(listSize, n);
+  const pi = engine.aas.inclusionProbability(listSize, n);
   const values = (draw: Draw) => draw.groups[0].map((u) => y[u]);
   return {
     sample: (rng) => {
-      const s = motor.as.sortear(listSize, n, rng);
+      const s = engine.as.draw(listSize, n, rng);
       return { groups: [s.indices.map((i) => ordered[i])], start: s.inicio };
     },
-    estimate: (draw) => motor.as.estimarMedia(values(draw), listSize, config.confidence, "v1"),
+    estimate: (draw) => engine.as.estimateMean(values(draw), listSize, config.confidence, "v1"),
     inclusion: (unit) => ({ unit, stratum: stratumOf[unit], pi, weight: 1 / pi }),
     // Only k samples are possible (one per start r), so the exact error averages over all of them.
     variance: mean(
@@ -227,22 +227,22 @@ const systematicPlan = ({ motor, units, y, stratumOf, N, n, config }: PlanContex
       start: draw.start ?? 1,
       k,
       excluded: N - listSize,
-      v2: motor.as.estimarMedia(values(draw), listSize, config.confidence, "v2"),
+      v2: engine.as.estimateMean(values(draw), listSize, config.confidence, "v2"),
     }),
   };
 };
 
-const simpleRandomPlan = ({ motor, y, stratumOf, N, n, config }: PlanContext): Plan => {
+const simpleRandomPlan = ({ engine, y, stratumOf, N, n, config }: PlanContext): Plan => {
   const S2 = populationSd(Array.from(y)) ** 2;
-  const pi = motor.aas.probInclusao(N, n);
+  const pi = engine.aas.inclusionProbability(N, n);
   const isProportion = variable(config.variable).kind === "proportion";
   return {
-    sample: (rng) => ({ groups: [motor.aas.sortear(N, n, rng)] }),
+    sample: (rng) => ({ groups: [engine.aas.draw(N, n, rng)] }),
     estimate: (draw) => {
       const values = draw.groups[0].map((u) => y[u]);
       return isProportion
-        ? motor.aas.estimarProporcao(values, N, config.confidence)
-        : motor.aas.estimarMedia(values, N, config.confidence);
+        ? engine.aas.estimateProportion(values, N, config.confidence)
+        : engine.aas.estimateMean(values, N, config.confidence);
     },
     inclusion: (unit) => ({ unit, stratum: stratumOf[unit], pi, weight: 1 / pi }),
     variance: (1 / n - 1 / N) * S2,

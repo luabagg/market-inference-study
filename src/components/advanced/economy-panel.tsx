@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BASEMAP_LABELS, type Basemap, BrazilCanvas, basemapLegend } from "@/components/app/brazil-canvas";
 import { Panel, Segmented } from "@/components/app/ui";
-import { IBGE_YEARS, MUNICIPALITIES, type Sector, SECTORS, STATE_POPULATION } from "@/mundo/geography";
+import { IBGE_YEARS, MUNICIPALITIES, type Sector, SECTORS, STATE_POPULATION } from "@/world/geography";
 import { brl, int, num, pct } from "@/lib/format";
 
 const SECTOR_COLORS: Record<Sector, string> = {

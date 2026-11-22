@@ -2,24 +2,24 @@
  * Implementação de referência do motor de amostragem.
  *
  * Cada bloco cita a seção da apostila de onde vem a fórmula. A ideia é que este
- * arquivo possa ser apagado e reescrito à mão (veja `aluno.ts`); os testes em
- * `motor.test.ts` usam os exemplos resolvidos das apostilas como gabarito.
+ * arquivo possa ser apagado e reescrito à mão (veja `student.ts`); os testes em
+ * `engine.test.ts` usam os exemplos resolvidos das apostilas como gabarito.
  */
 import type {
-  AAS,
-  AES,
-  AS,
-  Confianca,
-  Estimativa,
-  EstimativaEstratificada,
-  EstratoObservado,
-  HT,
-  MotorAmostragem,
+  SimpleRandomSampling,
+  StratifiedSampling,
+  SystematicSampling,
+  ConfidenceLevel,
+  Estimate,
+  StratifiedEstimate,
+  ObservedStratum,
+  HorvitzThompson,
+  SamplingEngine,
   Rng,
-} from "./tipos";
+} from "./types";
 
 // Parte II, §6: valores usuais de z_{1-α/2}.
-const Z: Record<Confianca, number> = { 0.9: 1.645, 0.95: 1.96, 0.99: 2.576 };
+const Z: Record<ConfidenceLevel, number> = { 0.9: 1.645, 0.95: 1.96, 0.99: 2.576 };
 
 const soma = (valores: number[]) => valores.reduce((acc, v) => acc + v, 0);
 const media = (valores: number[]) => soma(valores) / valores.length;
@@ -31,7 +31,7 @@ const varianciaAmostral = (valores: number[]) => {
 };
 
 // Parte II, §5–6: EP = √Var, D = z EP, IC = θ̂ ± D, CV = EP / θ̂.
-const montarEstimativa = (estimativa: number, variancia: number, z: number, extraMargem = 0): Estimativa => {
+const montarEstimativa = (estimativa: number, variancia: number, z: number, extraMargem = 0): Estimate => {
   const ep = Math.sqrt(variancia);
   const margem = z * ep + extraMargem;
   return {
@@ -56,17 +56,17 @@ const sortearSemReposicao = (N: number, n: number, rng: Rng) => {
 
 // ---------------------------------------------------------------- AAS
 
-const aas: AAS = {
-  sortear: sortearSemReposicao,
+const aas: SimpleRandomSampling = {
+  draw: sortearSemReposicao,
 
-  probInclusao: (N, n) => n / N,
+  inclusionProbability: (N, n) => n / N,
 
-  estimarMedia(amostra, N, confianca) {
+  estimateMean(amostra, N, confianca) {
     const n = amostra.length;
     return montarEstimativa(media(amostra), (1 / n - 1 / N) * varianciaAmostral(amostra), Z[confianca]);
   },
 
-  estimarTotal(amostra, N, confianca) {
+  estimateTotal(amostra, N, confianca) {
     const n = amostra.length;
     return montarEstimativa(
       N * media(amostra),
@@ -76,19 +76,19 @@ const aas: AAS = {
   },
 
   // Parte II, §9.2: fórmula do gabarito, com (N - n)/(N - 1) e p̂(1 - p̂)/(n - 1).
-  estimarProporcao(amostra, N, confianca, correcaoContinuidade = false) {
+  estimateProportion(amostra, N, confianca, correcaoContinuidade = false) {
     const n = amostra.length;
     const p = media(amostra);
     const variancia = ((N - n) / (N - 1)) * ((p * (1 - p)) / (n - 1));
     return montarEstimativa(p, variancia, Z[confianca], correcaoContinuidade ? 1 / (2 * n) : 0);
   },
 
-  tamanhoParaMedia({ N, S2, D, confianca }) {
+  sampleSizeForMean({ N, S2, D, confianca }) {
     const z2 = Z[confianca] ** 2;
     return Math.ceil((N * z2 * S2) / (N * D ** 2 + z2 * S2));
   },
 
-  tamanhoParaProporcao({ N, p, D, confianca }) {
+  sampleSizeForProportion({ N, p, D, confianca }) {
     const z2pq = Z[confianca] ** 2 * p * (1 - p);
     return Math.ceil((N * z2pq) / ((N - 1) * D ** 2 + z2pq));
   },
@@ -133,10 +133,10 @@ const distribuirComLimites = (pesos: number[], m: number, min: number[], max: nu
 };
 
 const estimarEstratificado = (
-  estratos: EstratoObservado[],
-  confianca: Confianca,
+  estratos: ObservedStratum[],
+  confianca: ConfidenceLevel,
   escala: "media" | "total",
-): EstimativaEstratificada => {
+): StratifiedEstimate => {
   const N = soma(estratos.map((e) => e.Nh));
   const resumos = estratos.map(({ Nh, valores }) => {
     const mh = valores.length;
@@ -162,9 +162,9 @@ const estimarEstratificado = (
   return { ...base, estratos: resumos };
 };
 
-const aes: AES = {
+const aes: StratifiedSampling = {
   // Parte III, §5–6: proporcional ∝ Nh, igual ∝ 1, Neyman ∝ Nh Sh, ótima ∝ Nh Sh / √Ch.
-  alocar(estratos, m, regra) {
+  allocate(estratos, m, regra) {
     const pesos = estratos.map((e) => {
       if (regra === "proporcional") return e.Nh;
       if (regra === "igual") return 1;
@@ -180,13 +180,13 @@ const aes: AES = {
   },
 
   // Parte III, §2: sorteios independentes, uma AAS em cada estrato.
-  sortear: (Nh, mh, rng) => Nh.map((tamanho, h) => sortearSemReposicao(tamanho, mh[h], rng)),
+  draw: (Nh, mh, rng) => Nh.map((tamanho, h) => sortearSemReposicao(tamanho, mh[h], rng)),
 
-  estimarMedia: (estratos, confianca) => estimarEstratificado(estratos, confianca, "media"),
-  estimarTotal: (estratos, confianca) => estimarEstratificado(estratos, confianca, "total"),
+  estimateMean: (estratos, confianca) => estimarEstratificado(estratos, confianca, "media"),
+  estimateTotal: (estratos, confianca) => estimarEstratificado(estratos, confianca, "total"),
 
   // Parte III, §7: m ≥ Σ (Wh² S²h / ah) / (V + (1/N) Σ Wh S²h), com V = (D / z)².
-  tamanhoParaMedia({ estratos, a, D, confianca }) {
+  sampleSizeForMean({ estratos, a, D, confianca }) {
     const N = soma(estratos.map((e) => e.Nh));
     const W = estratos.map((e) => e.Nh / N);
     const V = (D / Z[confianca]) ** 2;
@@ -198,9 +198,9 @@ const aes: AES = {
 
 // ---------------------------------------------------------------- AS
 
-const as: AS = {
+const as: SystematicSampling = {
   // Parte IV, §1.1: R ~ U{1, …, k}, s_r = {r, r+k, …, r+(n-1)k}.
-  sortear(N, n, rng) {
+  draw(N, n, rng) {
     if (N % n !== 0) throw new Error(`AS exige N = n k (N=${N}, n=${n})`);
     const k = N / n;
     const inicio = 1 + Math.floor(rng() * k);
@@ -208,7 +208,7 @@ const as: AS = {
   },
 
   // Parte IV, §5.1 (v1) e §5.2 (v2).
-  estimarMedia(valores, N, confianca, metodo) {
+  estimateMean(valores, N, confianca, metodo) {
     const n = valores.length;
     const fpc = 1 / n - 1 / N;
     const dispersao =
@@ -221,9 +221,9 @@ const as: AS = {
 
 // ---------------------------------------------------------------- HT
 
-const ht: HT = {
-  pesos: (pi) => pi.map((p) => 1 / p),
+const ht: HorvitzThompson = {
+  weights: (pi) => pi.map((p) => 1 / p),
   total: (y, pi) => soma(y.map((yi, i) => yi / pi[i])),
 };
 
-export const motorReferencia: MotorAmostragem = { z: (c) => Z[c], aas, aes, as, ht };
+export const referenceEngine: SamplingEngine = { z: (c) => Z[c], aas, aes, as, ht };

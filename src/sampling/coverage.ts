@@ -14,9 +14,9 @@
  * It only removes the part of the bias explained by the cells. Users also
  * differ in habits the Census does not see, and that part stays.
  */
-import type { MotorAmostragem } from "@/estatistica";
-import { type CitySize, MUNICIPALITIES, STATE_POPULATION } from "@/mundo/geography";
-import type { Consumer } from "@/mundo/population";
+import type { SamplingEngine } from "@/statistics";
+import { type CitySize, MUNICIPALITIES, STATE_POPULATION } from "@/world/geography";
+import type { Consumer } from "@/world/population";
 import { seededRng } from "@/lib/random";
 import type { StudyPlan } from "@/sampling/study-plan";
 import { designStudy } from "./study";
@@ -34,7 +34,7 @@ export const censusShares = () => {
 const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 
 export const coverageBias = (
-  motor: MotorAmostragem,
+  engine: SamplingEngine,
   state: Consumer[],
   frame: Consumer[],
   plan: StudyPlan,
@@ -44,12 +44,12 @@ export const coverageBias = (
 ) => {
   const value = variable(variableId).value;
   const W = censusShares();
-  const design = designStudy(motor, frame, plan);
+  const design = designStudy(engine, frame, plan);
   const rng = seededRng(seed);
 
   const once = () => {
     const drawn = design.draw(rng);
-    const plain = motor.aes.estimarMedia(
+    const plain = engine.aes.estimateMean(
       drawn.map((group, h) => ({ Nh: design.sizes[h], valores: group.map((u) => value(frame[u])) })),
       plan.confidence,
     ).estimativa;
@@ -68,7 +68,7 @@ export const coverageBias = (
     const sampled = [...cells.entries()];
     const weightSum = sampled.reduce((acc, [key]) => acc + (W.get(key) ?? 0), 0);
     const corrected = sampled.reduce((acc, [key, cell]) => {
-      const cellMean = motor.ht.total(cell.y, cell.pi) / motor.ht.total(cell.y.map(() => 1), cell.pi);
+      const cellMean = engine.ht.total(cell.y, cell.pi) / engine.ht.total(cell.y.map(() => 1), cell.pi);
       return acc + ((W.get(key) ?? 0) / weightSum) * cellMean;
     }, 0);
     return { plain, corrected };

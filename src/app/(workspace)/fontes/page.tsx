@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DATA_SOURCES, type Source } from "@/mundo/sources";
+import { DATA_SOURCES, type Source } from "@/world/sources";
 
 export const metadata: Metadata = { title: "Fontes · Fração" };
 

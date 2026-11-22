@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { MUNICIPALITIES } from "@/mundo/geography";
-import { BEHAVIORS, EDUCATION, FREQUENCIES, INCOME_BANDS, ZONES } from "@/mundo/population";
-import type { AppDataExample } from "@/mundo/generated-types";
-import { PRODUCTS, productById, skuName, type Tier } from "@/mundo/products";
-import { dataDoPeriodo, PERIODO_LABEL } from "@/mundo/periodo";
-import { distanceKm, STORE_TYPES, STORES } from "@/mundo/stores";
+import { MUNICIPALITIES } from "@/world/geography";
+import { BEHAVIORS, EDUCATION, FREQUENCIES, INCOME_BANDS, ZONES } from "@/world/population";
+import type { AppDataExample } from "@/world/generated-types";
+import { PRODUCTS, productById, skuName, type Tier } from "@/world/products";
+import { periodDate, ANALYSIS_PERIOD_LABEL } from "@/world/period";
+import { distanceKm, STORE_TYPES, STORES } from "@/world/stores";
 import { brl, brlExact, int, num } from "@/lib/format";
 import { Panel } from "@/components/app/ui";
 
@@ -17,7 +17,7 @@ const TIER_STYLE: Record<Tier, string> = {
 };
 
 const formatDay = (day: number) =>
-  dataDoPeriodo(day).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", timeZone: "UTC" });
+  periodDate(day).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", timeZone: "UTC" });
 
 /**
  * What the app actually records for one person (signup + every list in the
@@ -47,7 +47,7 @@ export function AppDataPanel({ examples, users }: { examples: AppDataExample[]; 
     >
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <div>
-          <h3 className="mb-2 text-[13px] font-medium text-slate">Listas recebidas: {consumer.lists} · {PERIODO_LABEL}</h3>
+          <h3 className="mb-2 text-[13px] font-medium text-slate">Listas recebidas: {consumer.lists} · {ANALYSIS_PERIOD_LABEL}</h3>
           <ol className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
             {lists.map((list, i) => (
               <li key={i} className="rounded-lg border border-line p-3">

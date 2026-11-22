@@ -6,8 +6,8 @@ import { getDashboardData } from "@/lib/analysis";
 import { getLandingFacts } from "@/lib/landing-facts";
 import type { MapCustomer } from "./generated-types";
 
-vi.mock("./gerador/gerador", () => ({
-  GeradorDePopulacao: class { constructor() { throw new Error("O app não deve executar o gerador."); } },
+vi.mock("./generator/generator", () => ({
+  PopulationGenerator: class { constructor() { throw new Error("O app não deve executar o gerador."); } },
 }));
 
 test("the stored population, dashboard, landing and category maps agree without invoking the generator", () => {

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { METHOD_SOURCES } from "@/mundo/sources";
+import { METHOD_SOURCES } from "@/world/sources";
 
 export const metadata: Metadata = { title: "Estudo dos usuários do Cestinha · Fração" };
 

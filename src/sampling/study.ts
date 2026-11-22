@@ -6,13 +6,13 @@
  * one variable is a union of strata, so its estimate is still a plain AES
  * estimate over that subset of strata (no domain estimation needed).
  */
-import type { Estimativa, EstimativaEstratificada, MotorAmostragem, Rng } from "@/estatistica";
-import type { Consumer } from "@/mundo/population";
+import type { Estimate, StratifiedEstimate, SamplingEngine, Rng } from "@/statistics";
+import type { Consumer } from "@/world/population";
 import type { StudyPlan } from "@/sampling/study-plan";
 import { seededRng } from "@/lib/random";
 import { compareKeys, STRATIFIERS, buildStrata, variable, type VariableId } from "./variables";
 
-export type GroupEstimate = { key: string; label: string; estimate: EstimativaEstratificada; truth: number };
+export type GroupEstimate = { key: string; label: string; estimate: StratifiedEstimate; truth: number };
 
 const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 const sd = (values: number[]) => {
@@ -21,7 +21,7 @@ const sd = (values: number[]) => {
 };
 
 /** Strata, allocation and a draw function for the plan. `draw` returns unit indices grouped by stratum. */
-export const designStudy = (motor: MotorAmostragem, units: Consumer[], plan: StudyPlan) => {
+export const designStudy = (engine: SamplingEngine, units: Consumer[], plan: StudyPlan) => {
   const [first, second] = plan.strata.map((id) => STRATIFIERS[id]);
   const strata = buildStrata(
     units,
@@ -30,36 +30,36 @@ export const designStudy = (motor: MotorAmostragem, units: Consumer[], plan: Stu
   );
   const sizes = strata.map((s) => s.units.length);
   const allocationValue = variable(plan.allocationVariable).value;
-  const allocation = motor.aes.alocar(
+  const allocation = engine.aes.allocate(
     strata.map((s) => ({ Nh: s.units.length, Sh: sd(s.units.map((u) => allocationValue(units[u]))) })),
     plan.sampleSize,
     plan.allocation,
   );
-  const draw = (rng: Rng) => motor.aes.sortear(sizes, allocation, rng).map((local, h) => local.map((i) => strata[h].units[i]));
+  const draw = (rng: Rng) => engine.aes.draw(sizes, allocation, rng).map((local, h) => local.map((i) => strata[h].units[i]));
   return { first, second, strata, sizes, allocation, draw };
 };
 
-export const runStudy = (motor: MotorAmostragem, units: Consumer[], plan: StudyPlan) => {
-  const { first, second, strata, sizes, allocation, draw } = designStudy(motor, units, plan);
+export const runStudy = (engine: SamplingEngine, units: Consumer[], plan: StudyPlan) => {
+  const { first, second, strata, sizes, allocation, draw } = designStudy(engine, units, plan);
   const drawn = draw(seededRng(plan.seed));
 
   /** Estimates a subgroup mean with the original sampling weights and a linearized Hájek variance. */
-  const estimateDomain = (variableId: VariableId, includes: (unit: Consumer) => boolean): Estimativa | null => {
+  const estimateDomain = (variableId: VariableId, includes: (unit: Consumer) => boolean): Estimate | null => {
     const value = variable(variableId).value;
     const members = drawn.flatMap((group, h) =>
       group.filter((u) => includes(units[u])).map((u) => ({ y: value(units[u]), pi: allocation[h] / sizes[h] })),
     );
     if (members.length < 2) return null;
     const pi = members.map((member) => member.pi);
-    const denominator = motor.ht.total(members.map(() => 1), pi);
-    const estimativa = motor.ht.total(members.map((member) => member.y), pi) / denominator;
+    const denominator = engine.ht.total(members.map(() => 1), pi);
+    const estimativa = engine.ht.total(members.map((member) => member.y), pi) / denominator;
     const residuals = drawn.map((group, h) => ({
       Nh: sizes[h],
       valores: group.map((u) => includes(units[u]) ? value(units[u]) - estimativa : 0),
     }));
-    const variancia = motor.aes.estimarTotal(residuals, plan.confidence).variancia / denominator ** 2;
+    const variancia = engine.aes.estimateTotal(residuals, plan.confidence).variancia / denominator ** 2;
     const ep = Math.sqrt(variancia);
-    const margem = motor.z(plan.confidence) * ep;
+    const margem = engine.z(plan.confidence) * ep;
     return { estimativa, variancia, ep, margem, ic: [estimativa - margem, estimativa + margem], cv: estimativa === 0 ? Number.NaN : ep / estimativa };
   };
 
@@ -68,7 +68,7 @@ export const runStudy = (motor: MotorAmostragem, units: Consumer[], plan: StudyP
     const observed = strata.map((s, h) => ({ Nh: sizes[h], valores: drawn[h].map((u) => value(units[u])) }));
 
     const forStrata = (keep: (key: string) => boolean) => ({
-      estimate: motor.aes.estimarMedia(observed.filter((_, h) => keep(strata[h].key)), plan.confidence),
+      estimate: engine.aes.estimateMean(observed.filter((_, h) => keep(strata[h].key)), plan.confidence),
       truth: mean(strata.filter((s) => keep(s.key)).flatMap((s) => s.units.map((u) => value(units[u])))),
     });
 

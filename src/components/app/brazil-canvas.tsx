@@ -4,9 +4,9 @@ import { geoMercator, geoPath, type GeoProjection } from "d3-geo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { feature, mesh } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
-import { MUNICIPALITIES, type Municipality } from "@/mundo/geography";
-import type { Consumer } from "@/mundo/population";
-import { STORE_TYPES, STORES, type StoreType } from "@/mundo/stores";
+import { MUNICIPALITIES, type Municipality } from "@/world/geography";
+import type { Consumer } from "@/world/population";
+import { STORE_TYPES, STORES, type StoreType } from "@/world/stores";
 import { brl, int, pct } from "@/lib/format";
 import { drawHeatmap } from "./heatmap";
 

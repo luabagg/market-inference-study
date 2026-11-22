@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { type Confianca, motor } from "@/estatistica";
-import { MUNICIPALITIES } from "@/mundo/geography";
-import { distanceKm, STORE_ATTRIBUTION, STORE_TYPES, STORES, type StoreType } from "@/mundo/stores";
+import { type ConfidenceLevel, engine } from "@/statistics";
+import { MUNICIPALITIES } from "@/world/geography";
+import { distanceKm, STORE_ATTRIBUTION, STORE_TYPES, STORES, type StoreType } from "@/world/stores";
 import { STUDY } from "@/sampling/study-plan";
-import { BEHAVIORS, type Consumer, ZONES } from "@/mundo/population";
+import { BEHAVIORS, type Consumer, ZONES } from "@/world/population";
 import { brl, brlExact, int, num, pct, pp } from "@/lib/format";
 import {
   DESIGNS,
@@ -48,7 +48,7 @@ export function SamplingLab({ units }: { units: Consumer[] }) {
   const effective = { ...config, n: Math.max(config.n, minN) };
   const configKey = JSON.stringify(effective);
 
-  const prepared = useMemo(() => prepareSimulation(motor, units, effective), [units, configKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const prepared = useMemo(() => prepareSimulation(engine, units, effective), [units, configKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const result = useMemo(() => runOnce(prepared, seed), [prepared, seed]);
 
   const v = prepared.variable;
@@ -60,8 +60,8 @@ export function SamplingLab({ units }: { units: Consumer[] }) {
   // Horvitz–Thompson view of the same sample: Σ w y and Σ w (= N̂).
   const sampledY = result.sample.map((s) => v.value(units[s.unit]));
   const pis = result.sample.map((s) => s.pi);
-  const htTotal = motor.ht.total(sampledY, pis);
-  const htN = motor.ht.total(sampledY.map(() => 1), pis);
+  const htTotal = engine.ht.total(sampledY, pis);
+  const htN = engine.ht.total(sampledY.map(() => 1), pis);
 
   const update = <K extends keyof SimulationConfig>(key: K, value: SimulationConfig[K]) =>
     setConfig((c) => ({ ...c, [key]: value }));
@@ -70,7 +70,7 @@ export function SamplingLab({ units }: { units: Consumer[] }) {
     setRunning(true);
     // Let the button paint its busy state before the synchronous work starts.
     setTimeout(() => {
-      const aasPrepared = prepareSimulation(motor, units, { ...effective, design: "aas" });
+      const aasPrepared = prepareSimulation(engine, units, { ...effective, design: "aas" });
       setRepetition({
         key: configKey,
         design: repeat(prepared, REPETITIONS, seed * 7919),
@@ -135,7 +135,7 @@ export function SamplingLab({ units }: { units: Consumer[] }) {
               <Segmented
                 label="Confiança"
                 value={config.confidence}
-                onChange={(value) => update("confidence", value as Confianca)}
+                onChange={(value) => update("confidence", value as ConfidenceLevel)}
                 options={[
                   { value: 0.9, label: "90%" },
                   { value: 0.95, label: "95%" },
@@ -389,7 +389,7 @@ function SampleSizeHelper({
   units: Consumer[];
   result: ReturnType<typeof runOnce>;
   prepared: ReturnType<typeof prepareSimulation>;
-  confidence: Confianca;
+  confidence: ConfidenceLevel;
   onUse: (n: number) => void;
 }) {
   const isProportion = prepared.variable.kind === "proportion";
@@ -401,7 +401,7 @@ function SampleSizeHelper({
     if (!(D > 0)) return null;
     if (result.strata) {
       const m = result.strata.reduce((acc, s) => acc + s.mh, 0);
-      return motor.aes.tamanhoParaMedia({
+      return engine.aes.sampleSizeForMean({
         estratos: result.strata.map((s) => ({ Nh: s.Nh, S2h: s.s2 })),
         a: result.strata.map((s) => s.mh / m),
         D,
@@ -409,11 +409,11 @@ function SampleSizeHelper({
       });
     }
     if (isProportion)
-      return motor.aas.tamanhoParaProporcao({ N, p: result.estimate.estimativa, D, confianca: confidence });
+      return engine.aas.sampleSizeForProportion({ N, p: result.estimate.estimativa, D, confianca: confidence });
     // A single stratum covering everyone is an AAS: reuse it to get the pilot s².
     const values = result.sample.map((s) => prepared.variable.value(units[s.unit]));
-    const S2 = motor.aes.estimarMedia([{ Nh: N, valores: values }], confidence).estratos[0].s2;
-    return motor.aas.tamanhoParaMedia({ N, S2, D, confianca: confidence });
+    const S2 = engine.aes.estimateMean([{ Nh: N, valores: values }], confidence).estratos[0].s2;
+    return engine.aas.sampleSizeForMean({ N, S2, D, confianca: confidence });
   })();
 
   return (

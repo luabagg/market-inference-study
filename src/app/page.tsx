@@ -2,11 +2,11 @@ import Link from "next/link";
 import { AppListing } from "@/components/landing/app-listing";
 import { HeroMap } from "@/components/landing/hero-map";
 import { Logo } from "@/components/logo";
-import { IBGE_YEARS } from "@/mundo/geography";
+import { IBGE_YEARS } from "@/world/geography";
 import { brl, compact, int, pct } from "@/lib/format";
 import { getLandingFacts } from "@/lib/landing-facts";
-import { PRODUCTS } from "@/mundo/products";
-import { PERIODO, PERIODO_LABEL } from "@/mundo/periodo";
+import { PRODUCTS } from "@/world/products";
+import { ANALYSIS_PERIOD, ANALYSIS_PERIOD_LABEL } from "@/world/period";
 
 export default function Home() {
   const facts = getLandingFacts();
@@ -20,7 +20,7 @@ export default function Home() {
         <Frame className="grid min-h-[680px] items-center gap-6 pt-28 pb-16 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
           <div className="rise relative z-10">
             <p className="mb-8 text-[13px] text-slate">
-              Listas de compras de {PERIODO_LABEL}:{" "}
+              Listas de compras de {ANALYSIS_PERIOD_LABEL}:{" "}
               <span className="font-medium text-ink">
                 {int(facts.lists)}
               </span>
@@ -69,7 +69,7 @@ export default function Home() {
             <Stat value={compact(facts.users)} label="famílias usando o app no RS" />
             <Stat value={compact(facts.lists)} label="listas de compras no período" />
             <Stat value={int(PRODUCTS.length)} label="categorias acompanhadas" />
-            <Stat value={`${PERIODO.dias} dias`} label="período das listas analisadas" />
+            <Stat value={`${ANALYSIS_PERIOD.dias} dias`} label="período das listas analisadas" />
           </dl>
         </Frame>
       </section>

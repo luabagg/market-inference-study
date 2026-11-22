@@ -1,6 +1,6 @@
-import { AGES, type Consumer } from "@/mundo/population";
-import type { FaixaEtaria } from "@/mundo/gerador/tipos";
-import { STORE_TYPES, type StoreType } from "@/mundo/stores";
+import { AGES, type Consumer } from "@/world/population";
+import type { AgeBand } from "@/world/generator/types";
+import { STORE_TYPES, type StoreType } from "@/world/stores";
 import { readGeneratedJson } from "./generated-data";
 
 /** Store-listing download tiers. The listing shows the largest tier that installs (active or not) have passed. */
@@ -18,7 +18,7 @@ export const buildLandingFacts = (users: Consumer[]) => {
     users: users.length,
     downloads: DOWNLOAD_TIERS.findLast((tier) => tier <= installs) ?? DOWNLOAD_TIERS[0],
     lists: users.reduce((acc, c) => acc + c.lists, 0),
-    premiumByAge: (Object.keys(AGES) as FaixaEtaria[]).map((age) => ({
+    premiumByAge: (Object.keys(AGES) as AgeBand[]).map((age) => ({
       label: AGES[age],
       value: mean(users.filter((user) => user.age === age), (user) => Number(user.listed.cafe.premium)),
     })),

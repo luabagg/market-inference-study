@@ -3,11 +3,11 @@
  * strata. This file turns domain objects into the plain numbers and keys the
  * statistics engine expects.
  */
-import { CITY_SIZES, type CitySize, REGIONS, type RegionCode } from "@/mundo/geography";
-import { BEHAVIORS, type Consumer, EDUCATION, INCOME_BANDS, type IncomeBand, ZONES } from "@/mundo/population";
-import type { Escolaridade, Zona } from "@/mundo/gerador/tipos";
-import { PRODUCTS, type ProductId, productById, skuName, type Tier } from "@/mundo/products";
-import { STORE_TYPES, type StoreType } from "@/mundo/stores";
+import { CITY_SIZES, type CitySize, REGIONS, type RegionCode } from "@/world/geography";
+import { BEHAVIORS, type Consumer, EDUCATION, INCOME_BANDS, type IncomeBand, ZONES } from "@/world/population";
+import type { EducationLevel, Zone } from "@/world/generator/types";
+import { PRODUCTS, type ProductId, productById, skuName, type Tier } from "@/world/products";
+import { STORE_TYPES, type StoreType } from "@/world/stores";
 
 export type VariableId =
   | "ticket"
@@ -71,8 +71,8 @@ export const STRATIFIERS: Record<StratifierId, Stratifier> = {
   region: { id: "region", label: "Região intermediária", key: (c) => c.region, name: (k) => REGIONS[k as RegionCode] },
   size: { id: "size", label: "Porte da cidade", key: (c) => c.size, name: (k) => CITY_SIZES[k as CitySize] },
   income: { id: "income", label: "Faixa de renda", key: (c) => c.income, name: (k) => INCOME_BANDS[k as IncomeBand] },
-  zone: { id: "zone", label: "Zona", key: (c) => c.zone, name: (k) => ZONES[k as Zona] },
-  education: { id: "education", label: "Escolaridade", key: (c) => c.education, name: (k) => EDUCATION[k as Escolaridade] },
+  zone: { id: "zone", label: "Zona", key: (c) => c.zone, name: (k) => ZONES[k as Zone] },
+  education: { id: "education", label: "Escolaridade", key: (c) => c.education, name: (k) => EDUCATION[k as EducationLevel] },
   behavior: {
     id: "behavior",
     label: "Comportamento",

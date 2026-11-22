@@ -27,7 +27,7 @@ Decision pending.
 
 ## 3. Move the remaining calculations into the engine
 
-The app runs on `src/estatistica/referencia.ts` unless `MOTOR=aluno` or `NEXT_PUBLIC_MOTOR=aluno` is set. These calculations still sit outside the engine contract, so they would come from app code even with the student engine on:
+The app runs on `src/statistics/reference.ts` unless `MOTOR=aluno` or `NEXT_PUBLIC_MOTOR=aluno` is set. These calculations still sit outside the engine contract, so they would come from app code even with the student engine on:
 
 - Exact design variance, which drives the EPA and the recommendation:
   - SRS: `src/sampling/simulation.ts:248`
@@ -35,4 +35,4 @@ The app runs on `src/estatistica/referencia.ts` unless `MOTOR=aluno` or `NEXT_PU
   - systematic: `src/sampling/simulation.ts:223`
 - Census post-stratified (Hájek) mean in `src/sampling/coverage.ts:71`, which uses `motor.ht.total` but does the ratio and the cell combination outside the engine.
 
-Plan: add `aas.varianciaExata`, `aes.varianciaExata`, `as.varianciaExata` and a post-stratified mean to `src/estatistica/tipos.ts`. Implement them in `referencia.ts`, stub them in `aluno.ts` with the apostila sections, and add worked examples to `motor.test.ts`.
+Plan: add `aas.varianciaExata`, `aes.varianciaExata`, `as.varianciaExata` and a post-stratified mean to `src/statistics/types.ts`. Implement them in `reference.ts`, stub them in `student.ts` with the apostila sections, and add worked examples to `engine.test.ts`.

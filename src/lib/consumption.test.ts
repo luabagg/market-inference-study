@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { getPopulation } from "@/mundo/population-data";
+import { getPopulation } from "@/world/population-data";
 import { getProductCustomers, MIN_PUBLISHED_USERS, summarizeCustomerProfiles, summarizeProducts } from "./consumption";
 
 test("brand rates count households once even when they create multiple lists", () => {

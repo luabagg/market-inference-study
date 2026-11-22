@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { PERIODO_LABEL } from "@/mundo/periodo";
+import { ANALYSIS_PERIOD_LABEL } from "@/world/period";
 
 export default function MethodsPage() {
   return (
     <div className="max-w-[760px] space-y-6">
       <header>
         <h1 className="text-[26px] font-medium tracking-[-0.03em]">Como funciona</h1>
-        <p className="mt-2 text-[13px] text-muted">Período analisado: {PERIODO_LABEL}</p>
+        <p className="mt-2 text-[13px] text-muted">Período analisado: {ANALYSIS_PERIOD_LABEL}</p>
       </header>
       <ol className="divide-y divide-line rounded-xl border border-line bg-white px-6">
         <li className="py-5">

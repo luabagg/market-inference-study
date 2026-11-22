@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 const scenario = process.argv[2];
 if (!scenario || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(scenario)) {
-  throw new Error("Uso: pnpm data:cenario nome-do-cenario");
+  throw new Error("Uso: pnpm data:scenario nome-do-cenario");
 }
 const source = join("data/generated/scenarios", scenario);
 const dashboard = JSON.parse(await readFile(join(source, "dashboard.json"), "utf8"));

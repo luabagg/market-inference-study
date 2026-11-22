@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ORGANIZATION, PRODUCTS, type ProductId, productById } from "@/mundo/products";
-import { PERIODO, PERIODO_LABEL } from "@/mundo/periodo";
+import { ORGANIZATION, PRODUCTS, type ProductId, productById } from "@/world/products";
+import { ANALYSIS_PERIOD, ANALYSIS_PERIOD_LABEL } from "@/world/period";
 import type { DashboardData } from "@/lib/analysis";
 import { getCityResults, topCities } from "@/lib/city-results";
 import { int, pct } from "@/lib/format";
@@ -39,7 +39,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
           </Link>
         </p>
         <p className="mt-3 text-[13px] font-medium text-ink">
-          Período analisado: {PERIODO_LABEL} · {PERIODO.dias} dias
+          Período analisado: {ANALYSIS_PERIOD_LABEL} · {ANALYSIS_PERIOD.dias} dias
         </p>
       </header>
 

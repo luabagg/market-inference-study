@@ -7,9 +7,9 @@ import { MIN_PUBLISHED_USERS } from "@/lib/consumption";
 import { projectProfile } from "@/lib/expansion";
 import { EXPANSION_PROFILES, type ExpansionProfile } from "@/lib/expansion-profiles";
 import { int, pct } from "@/lib/format";
-import { IBGE_YEARS } from "@/mundo/geography";
-import { PRODUCTS, productById, type ProductId, type Tier } from "@/mundo/products";
-import { PERIODO_LABEL } from "@/mundo/periodo";
+import { IBGE_YEARS } from "@/world/geography";
+import { PRODUCTS, productById, type ProductId, type Tier } from "@/world/products";
+import { ANALYSIS_PERIOD_LABEL } from "@/world/period";
 import { searchCities } from "./city-picker";
 import { Panel, Segmented, Select } from "./ui";
 
@@ -51,7 +51,7 @@ export function Expansion({ data }: { data: DashboardData }) {
         Triagem exploratória com dados simulados. O ranking ajuda a escolher onde pesquisar; não comprova demanda nem garante vendas.
       </p>
 
-      <Panel title="1. Escolha o produto e o perfil" caption={PERIODO_LABEL}>
+      <Panel title="1. Escolha o produto e o perfil" caption={ANALYSIS_PERIOD_LABEL}>
         <div className="grid gap-5 xl:grid-cols-3 [&_details]:w-full [&_select]:h-12 [&_summary]:h-12">
           <label className="flex flex-col gap-2 text-[13px] font-medium">
             <span>Categoria</span>

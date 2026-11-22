@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { IBGE_YEARS } from "@/mundo/geography";
-import { PERIODO_LABEL } from "@/mundo/periodo";
+import { IBGE_YEARS } from "@/world/geography";
+import { ANALYSIS_PERIOD_LABEL } from "@/world/period";
 
 export const metadata: Metadata = { title: "Metodologia de expansão · Fração" };
 
@@ -20,7 +20,7 @@ export default function ExpansionMethodologyPage() {
           <h2 className="text-[22px] font-medium">1. Medir o comportamento na origem</h2>
           <p className="max-w-[760px] text-[15px] leading-relaxed text-slate">
             Calculamos, dentro de cada grupo de perfil, a proporção de domicílios que listaram a marca
-            ao menos uma vez no período de {PERIODO_LABEL}. Cada domicílio conta uma vez, mesmo quando criou várias listas.
+            ao menos uma vez no período de {ANALYSIS_PERIOD_LABEL}. Cada domicílio conta uma vez, mesmo quando criou várias listas.
           </p>
           <p className="rounded-lg border border-line bg-white p-4 font-mono text-[13px] leading-relaxed">
             taxa por grupo = soma dos domicílios que listaram a marca ÷ soma dos domicílios do app no grupo

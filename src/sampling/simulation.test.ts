@@ -1,8 +1,8 @@
 // The synthetic population is fully known, so the simulator can check the
 // design-based properties the course proves: unbiasedness and ~95% coverage.
 import { describe, expect, test } from "vitest";
-import { motor } from "@/estatistica";
-import { getPopulation } from "@/mundo/population-data";
+import { engine } from "@/statistics";
+import { getPopulation } from "@/world/population-data";
 import { STUDY } from "@/sampling/study-plan";
 import { type Design, prepareSimulation, repeat } from "./simulation";
 import { runStudy } from "./study";
@@ -13,7 +13,7 @@ describe("simulator", () => {
   test.each<Design>(["aas", "aes-proporcional", "aes-neyman", "aes-igual"])(
     "%s: estimates center on the true mean and 95%% intervals cover it about 95%% of the time",
     (design) => {
-      const prepared = prepareSimulation(motor, population, {
+      const prepared = prepareSimulation(engine, population, {
         variable: "ticket",
         design,
         n: 400,
@@ -30,7 +30,7 @@ describe("simulator", () => {
 
   test("strata related to y cut variance, and Neyman cuts it further", () => {
     const variance = (design: Design) =>
-      prepareSimulation(motor, population, { variable: "ticket", design, n: 400, stratifyBy: "behavior", confidence: 0.95 }).variance;
+      prepareSimulation(engine, population, { variable: "ticket", design, n: 400, stratifyBy: "behavior", confidence: 0.95 }).variance;
     // Neyman is optimal for the variable it allocates on (up to rounding mh to integers).
     expect(variance("aes-neyman")).toBeLessThan(variance("aes-proporcional") * 1.01);
     expect(variance("aes-proporcional")).toBeLessThan(variance("aas"));
@@ -39,7 +39,7 @@ describe("simulator", () => {
 
 describe("study", () => {
   test("sample size matches the plan, and each breakdown covers every stratum exactly once", () => {
-    const study = runStudy(motor, population, STUDY);
+    const study = runStudy(engine, population, STUDY);
     expect(study.m).toBe(STUDY.sampleSize);
     const share = study.estimate(`premium:${STUDY.defaultProduct}`);
     for (const groups of [share.byFirst, share.bySecond]) {
@@ -53,7 +53,7 @@ describe("exact design variance", () => {
   test.each<Design>(["aas", "aes-proporcional", "aes-neyman", "aes-igual"])(
     "%s: the variance across repeated samples matches the exact one",
     (design) => {
-      const prepared = prepareSimulation(motor, population, {
+      const prepared = prepareSimulation(engine, population, {
         variable: "premium:cafe",
         design,
         n: STUDY.sampleSize,
@@ -68,7 +68,7 @@ describe("exact design variance", () => {
   );
 
   test("systematic design error includes the bias from excluding the final records", () => {
-    const prepared = prepareSimulation(motor, population, {
+    const prepared = prepareSimulation(engine, population, {
       variable: "premium:cafe", design: "as", n: STUDY.sampleSize,
       stratifyBy: "regionIncome", confidence: 0.95,
     });

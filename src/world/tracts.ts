@@ -1,7 +1,7 @@
-import setores from "./ibge/setores.json";
+import setores from "./ibge/tracts.json";
 import { MUNICIPALITIES } from "./geography";
 
-/** One Census 2022 tract (setor censitário), summarized by `pnpm data:setores`. */
+/** One Census 2022 tract (setor censitário), summarized by `pnpm data:tracts`. */
 export type Tract = {
   /** A point inside the tract. */
   lon: number;

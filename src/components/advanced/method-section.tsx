@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { motor } from "@/estatistica";
+import { engine } from "@/statistics";
 import { BrazilCanvas, STRATUM_COLORS } from "@/components/app/brazil-canvas";
 import { SpreadStrip } from "@/components/app/spread-strip";
-import { REGIONS } from "@/mundo/geography";
-import type { Consumer } from "@/mundo/population";
+import { REGIONS } from "@/world/geography";
+import type { Consumer } from "@/world/population";
 import { STUDY } from "@/sampling/study-plan";
 import type { MethodsData } from "@/lib/analysis";
 import { int, num, pct, pp } from "@/lib/format";
@@ -45,7 +45,7 @@ export function MethodSection({
 
   const prepared = useMemo(
     () =>
-      prepareSimulation(motor, units, {
+      prepareSimulation(engine, units, {
         variable: headline.variable,
         design,
         n: data.n,

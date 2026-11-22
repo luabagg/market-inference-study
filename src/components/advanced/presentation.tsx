@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { motor } from "@/estatistica";
+import { engine } from "@/statistics";
 import { BiasSection } from "./bias-section";
 import { Segmented } from "@/components/app/ui";
 import { spreadDomain } from "@/components/app/spread-strip";
-import type { Consumer } from "@/mundo/population";
-import type { AppDataExample } from "@/mundo/generated-types";
+import type { Consumer } from "@/world/population";
+import type { AppDataExample } from "@/world/generated-types";
 import { loadGeneratedJson } from "@/lib/load-generated";
 import { STUDY } from "@/sampling/study-plan";
 import type { MethodsData } from "@/lib/analysis";
@@ -69,7 +69,7 @@ function LoadedPresentation({ data, state, examples }: { data: MethodsData; stat
         <p className="mt-6 max-w-[760px] text-[15px] leading-relaxed text-slate">
           Como a base é simulada, o valor real de cada pergunta é conhecido: {pct(headline.truth)} dos usuários listaram Café Reserva.
           Isso permite medir o erro de cada método em vez de supor. Todas as contas abaixo passam pelo motor em{" "}
-          <code className="font-mono text-[13px]">src/estatistica/</code>.
+          <code className="font-mono text-[13px]">src/statistics/</code>.
         </p>
         <div className="mt-8 space-y-6">
           <EconomyPanel />
@@ -186,7 +186,7 @@ function LoadedPresentation({ data, state, examples }: { data: MethodsData; stat
 function HorvitzThompson({ units, n }: { units: Consumer[]; n: number }) {
   // Equal allocation gives very different π across strata, which is when the weights matter most.
   const result = useMemo(() => {
-    const prepared = prepareSimulation(motor, units, {
+    const prepared = prepareSimulation(engine, units, {
       variable: "premium:cafe",
       design: "aes-igual",
       n,
@@ -196,11 +196,11 @@ function HorvitzThompson({ units, n }: { units: Consumer[]; n: number }) {
     const r = runOnce(prepared, 1);
     const y = r.sample.map((s) => prepared.variable.value(units[s.unit]));
     const pi = r.sample.map((s) => s.pi);
-    const weights = motor.ht.pesos(pi);
+    const weights = engine.ht.weights(pi);
     return {
       N: prepared.N,
-      total: motor.ht.total(y, pi),
-      Nhat: motor.ht.total(y.map(() => 1), pi),
+      total: engine.ht.total(y, pi),
+      Nhat: engine.ht.total(y.map(() => 1), pi),
       minW: Math.min(...weights),
       maxW: Math.max(...weights),
       unweighted: y.reduce((a, b) => a + b, 0) / y.length,

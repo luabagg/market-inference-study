@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "@/components/logo";
-import { ORGANIZATION } from "@/mundo/products";
+import { ORGANIZATION } from "@/world/products";
 
 const NAV = [
   { href: "/app/resultados", label: "Resultados", icon: "M3 13h4v8H3zM10 8h4v13h-4zM17 3h4v18h-4z" },
