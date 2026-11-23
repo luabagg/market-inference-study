@@ -9,6 +9,8 @@ import type { Consumer } from "@/world/population";
 import { STORE_TYPES, STORES, type StoreType } from "@/world/stores";
 import { brl, int, pct } from "@/lib/format";
 import { drawHeatmap } from "./heatmap";
+import { clampZoom, IDENTITY, MAX_ZOOM, zoomAround, type Zoom } from "./map-zoom";
+import { storeAt } from "./map-stores";
 
 export const STRATUM_COLORS = ["#0a7c5a", "#2f6fde", "#e2873a", "#9a4fc4", "#d64575", "#1f9fb4", "#a07a10", "#5b6b7f"];
 
@@ -18,13 +20,9 @@ export type Basemap = "renda" | "agro" | "rural" | "nenhum";
 export const STORE_COLORS: Record<StoreType, string> = { atacarejo: "#b4441b", supermercado: "#0b1f33", mercadinho: "#7a8aa0" };
 
 type Mesh = Topology<{ [name: string]: GeometryCollection<{ codarea: string }> }>;
-/** screen = base · k + (x, y), where base is the fitted projection. */
-type Zoom = { k: number; x: number; y: number };
 type View = { width: number; height: number; projection: GeoProjection };
 type MunicipalityShape = { code: number; path: Path2D; bounds: [[number, number], [number, number]] };
 
-const IDENTITY: Zoom = { k: 1, x: 0, y: 0 };
-const MAX_ZOOM = 80;
 const ANIMATION_MS = 450;
 
 const MUNICIPALITY_BY_CODE = new Map(MUNICIPALITIES.map((m, i) => [m.code, i]));
@@ -73,21 +71,6 @@ export const basemapLegend = (basemap: Basemap) => {
 
 let meshPromise: Promise<Mesh> | undefined;
 const loadMesh = () => (meshPromise ??= fetch("/geo/rs-municipios.topo.json").then((r) => r.json() as Promise<Mesh>));
-
-const clampZoom = (zoom: Zoom, view: View): Zoom => {
-  const k = Math.min(MAX_ZOOM, Math.max(1, zoom.k));
-  // Keep at least part of the map on screen while panning.
-  const x = Math.min(view.width * 0.5, Math.max(view.width * 0.5 - view.width * k, zoom.x));
-  const y = Math.min(view.height * 0.5, Math.max(view.height * 0.5 - view.height * k, zoom.y));
-  return k === 1 ? IDENTITY : { k, x, y };
-};
-
-/** Zoom that keeps the base point under (sx, sy) fixed while scaling to k. */
-const zoomAround = (zoom: Zoom, k: number, sx: number, sy: number): Zoom => {
-  const bx = (sx - zoom.x) / zoom.k;
-  const by = (sy - zoom.y) / zoom.k;
-  return { k, x: sx - bx * k, y: sy - by * k };
-};
 
 /**
  * IBGE municipal mesh on a canvas, with the frame as faint dots and the sample
@@ -346,6 +329,13 @@ export function BrazilCanvas({
         return;
       }
     }
+    const store = showStores ? storeAt(projectedStores, zoomRef.current, x, y) : null;
+    if (store !== null) {
+      onHover(null);
+      setHoveredStore({ index: store, x, y });
+      return;
+    }
+    setHoveredStore(null);
     let best: SampledPoint | null = null;
     let bestDistance = 64;
     sample.forEach((s) => {
@@ -357,17 +347,6 @@ export function BrazilCanvas({
       }
     });
     onHover(best ? { point: best, x, y } : null);
-    if (best || !showStores) return setHoveredStore(null);
-    let bestStore = -1;
-    let bestStoreDistance = 49;
-    projectedStores.forEach(([bx, by], i) => {
-      const distance = (bx * zoom.k + zoom.x - x) ** 2 + (by * zoom.k + zoom.y - y) ** 2;
-      if (distance < bestStoreDistance) {
-        bestStoreDistance = distance;
-        bestStore = i;
-      }
-    });
-    setHoveredStore(bestStore >= 0 ? { index: bestStore, x, y } : null);
   };
 
   const handlePointerUp = (event: React.PointerEvent) => {
@@ -375,6 +354,13 @@ export function BrazilCanvas({
     dragRef.current = null;
     if (!drag || drag.moved || !paths) return;
     const { x, y } = pointer(event);
+    const store = showStores ? storeAt(projectedStores, zoomRef.current, x, y) : null;
+    if (store !== null) {
+      cancelAnimationFrame(animationRef.current);
+      setHoveredStore({ index: store, x, y });
+      onHover(null);
+      return;
+    }
     const bx = (x - zoom.x) / zoom.k;
     const by = (y - zoom.y) / zoom.k;
     const hit = paths.municipalities.find(
@@ -418,8 +404,9 @@ export function BrazilCanvas({
       <canvas ref={baseRef} className="absolute inset-0 h-full w-full" />
       <canvas ref={dotsRef} className="absolute inset-0 h-full w-full" role="img" aria-label={heatmap ? "Mapa de calor dos clientes por categoria. Pontos pretos indicam mercados." : sample.length > 0 ? "Mapa do Rio Grande do Sul com os consumidores sorteados" : "Mapa dos domicílios do Cestinha no Rio Grande do Sul"} />
 
-      {hoveredStore && (
+      {showStores && hoveredStore && (
         <div
+          role="tooltip"
           className="pointer-events-none absolute z-10 rounded-md border border-line bg-white px-2.5 py-1.5 text-[12px] shadow-md"
           style={{ left: hoveredStore.x + 12, top: hoveredStore.y + 12 }}
         >

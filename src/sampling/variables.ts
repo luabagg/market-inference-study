@@ -23,44 +23,85 @@ export type VariableId =
 export type Variable = {
   id: VariableId;
   label: string;
+  question: string;
+  measurement: string;
+  estimateLabel: string;
   /** Proportions are means of 0/1 values; the engine treats them differently under AAS. */
   kind: "mean" | "proportion";
   value: (c: Consumer) => number;
 };
 
+function proportionVariable(id: VariableId, condition: string, value: (c: Consumer) => number): Variable {
+  return {
+    id,
+    label: condition.charAt(0).toUpperCase() + condition.slice(1),
+    question: `Qual é a proporção de domicílios do Cestinha que ${condition}?`,
+    measurement: `Medimos se os domicílios ${condition}. Sim vale 1; não vale 0. Cada domicílio conta uma vez, mesmo com várias listas.`,
+    estimateLabel: `Proporção de domicílios que ${condition}`,
+    kind: "proportion",
+    value,
+  };
+}
+
 export const variable = (id: VariableId): Variable => {
-  if (id === "ticket") return { id, label: "Ticket médio do consumidor (R$)", kind: "mean", value: (c) => c.ticket };
-  if (id === "salary") return { id, label: "Renda domiciliar mensal (R$)", kind: "mean", value: (c) => c.salary };
+  if (id === "ticket") return {
+    id,
+    label: "Valor médio planejado por lista, por domicílio (R$)",
+    question: "Qual é o valor médio planejado por lista entre os domicílios do Cestinha?",
+    measurement: "Primeiro calculamos o valor médio das listas de cada domicílio no período. Depois estimamos a média desses valores entre domicílios, não a média de todas as listas juntas. São valores planejados, não compras realizadas.",
+    estimateLabel: "Valor médio planejado por lista, por domicílio",
+    kind: "mean",
+    value: (c) => c.ticket,
+  };
+  if (id === "salary") return {
+    id,
+    label: "Renda domiciliar mensal (R$)",
+    question: "Qual é a renda domiciliar mensal média entre os domicílios do Cestinha?",
+    measurement: "Medimos a renda mensal de cada domicílio em reais. A estimativa resume a renda média por domicílio, não por morador.",
+    estimateLabel: "Renda domiciliar mensal média",
+    kind: "mean",
+    value: (c) => c.salary,
+  };
   if (id === "monthlySpend")
-    return { id, label: "Gasto planejado por mês (R$)", kind: "mean", value: (c) => c.monthlySpend };
+    return {
+      id,
+      label: "Valor planejado por mês, por domicílio (R$)",
+      question: "Qual é o valor mensal médio planejado pelos domicílios do Cestinha?",
+      measurement: "Somamos os valores das listas de cada domicílio e dividimos pelo número de meses do período, considerando meses de 30 dias. Estimamos a média desses valores mensais, não o gasto realizado.",
+      estimateLabel: "Valor mensal médio planejado por domicílio",
+      kind: "mean",
+      value: (c) => c.monthlySpend,
+    };
   if (id === "monthly")
-    return { id, label: "Faz compra do mês", kind: "proportion", value: (c) => (c.frequency === "mensal" ? 1 : 0) };
+    return {
+      ...proportionVariable(id, "têm frequência mensal de listas", (c) => (c.frequency === "mensal" ? 1 : 0)),
+      measurement: "Classificamos a frequência pelo número de listas no período: até 4 listas a cada 3 meses corresponde à categoria mensal. Recebe 1 quem está nessa categoria e 0 quem não está. Isso não confirma compras realizadas.",
+    };
   if (id.startsWith("store:")) {
     const type = id.slice("store:".length) as StoreType;
-    return { id, label: `Planejou lista para ${STORE_TYPES[type].toLowerCase()}`, kind: "proportion", value: (c) => (c.storeTypes[type] ? 1 : 0) };
+    return proportionVariable(id, `planejaram lista para ${STORE_TYPES[type].toLowerCase()} no período analisado`, (c) => (c.storeTypes[type] ? 1 : 0));
   }
   if (id.startsWith("behavior:")) {
     const behaviorId = id.slice("behavior:".length);
     const behavior = BEHAVIORS.find((b) => b.id === behaviorId);
-    return { id, label: `Comportamento: ${behavior?.nome ?? behaviorId}`, kind: "proportion", value: (c) => (c.behavior === behaviorId ? 1 : 0) };
+    return proportionVariable(id, `têm o perfil simulado “${behavior?.nome ?? behaviorId}”`, (c) => (c.behavior === behaviorId ? 1 : 0));
   }
   const [tier, productId] = id.split(":") as [Tier, ProductId];
   const product = productById(productId);
   return {
-    id,
-    label: `Listou ${skuName(product, tier)} no período analisado`,
-    kind: "proportion",
-    value: (c) => (c.listed[productId][tier] ? 1 : 0),
+    ...proportionVariable(id, `listaram ${skuName(product, tier)} no período analisado`, (c) => (c.listed[productId][tier] ? 1 : 0)),
+    measurement: `Medimos a presença de ${skuName(product, tier)} nas listas de cada domicílio. Vale 1 se a marca apareceu ao menos uma vez no período e 0 se não apareceu. Várias listas com a marca continuam contando como um único “sim”.`,
   };
 };
 
 export const SIMULATOR_VARIABLES: VariableId[] = [
+  "premium:cafe",
   "ticket",
   "monthlySpend",
   "salary",
   "monthly",
   ...(Object.keys(STORE_TYPES) as StoreType[]).map((t): VariableId => `store:${t}`),
-  ...PRODUCTS.flatMap((p) => [`premium:${p.id}`, `popular:${p.id}`, `outra:${p.id}`] as VariableId[]),
+  ...PRODUCTS.flatMap((p) => [`premium:${p.id}`, `popular:${p.id}`, `outra:${p.id}`] as VariableId[]).filter((id) => id !== "premium:cafe"),
 ];
 
 export type StratifierId = "region" | "size" | "income" | "zone" | "education" | "behavior" | "regionIncome";

@@ -8,20 +8,25 @@ test("expansion suggests research destinations without presenting the projection
   expect(html).toContain("1. Escolha o produto e o perfil");
   expect(html).toContain("Referência consolidada:");
   expect(html).toContain("Zona × renda × idade");
+  expect(html).not.toContain("Outras marcas");
+  expect(html).not.toContain('value="outra"');
   expect(html).not.toContain("Cidade de referência");
-  expect(html).toContain("2. Cidades sugeridas para expansão");
+  expect(html).toContain("2. Cidades para investigar");
   expect(html).toContain("3. Investigue a cidade escolhida");
   expect(html).toContain("Mais famílias");
   expect(html).toContain("Maior proporção");
-  expect(html).toContain("Famílias estimadas");
-  expect(html).toContain("Planejar pesquisa nesta cidade");
+  expect(html).toContain("Famílias projetadas");
+  expect(html).toContain("Planejar pesquisa em ");
   expect(html).not.toContain("Previsto × observado no Cestinha");
   expect(html).toContain("Mostrar mais");
   expect(html).toContain("Atuação atual:");
   expect(html).toContain("Somente cidades onde a Serra Azul ainda não atua");
-  expect(html).toContain("não comprova demanda nem garante vendas");
+  expect(html).toContain("não previsão de vendas");
+  expect(html).toContain("não comprova demanda");
+  expect(html).toContain("entre usuários e não usuários");
   expect(html).toContain("aria-pressed=\"true\"");
   expect(html).not.toContain('href="/avancado"');
+  expect(html).toContain(">Metodologia</summary>");
 });
 
 test("the proposed city study includes non-users and does not invent sample results", () => {

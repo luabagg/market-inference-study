@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import type { DashboardData } from "@/lib/analysis";
 import { MIN_PUBLISHED_USERS } from "@/lib/consumption";
 import { projectProfile } from "@/lib/expansion";
@@ -15,7 +14,7 @@ import { Panel, Segmented, Select } from "./ui";
 
 export function Expansion({ data }: { data: DashboardData }) {
   const [productId, setProductId] = useState<ProductId>("cafe");
-  const [tier, setTier] = useState<Tier>("premium");
+  const [tier, setTier] = useState<Exclude<Tier, "outra">>("premium");
   const [profile, setProfile] = useState<ExpansionProfile>("zone");
   const [targetCode, setTargetCode] = useState("");
   const [order, setOrder] = useState<"listed" | "rate">("listed");
@@ -23,7 +22,7 @@ export function Expansion({ data }: { data: DashboardData }) {
   const [limit, setLimit] = useState(10);
   const source = data.expansionSource;
   const product = productById(productId);
-  const brand = tier === "premium" ? product.premium : tier === "popular" ? product.value : "Outras marcas";
+  const brand = tier === "premium" ? product.premium : product.value;
   const groups = source.profiles[profile];
   const rates = Object.fromEntries(Object.entries(groups).map(([key, group]) => [key, group.products[productId][tier]]));
   const newMarkets = data.cities.filter((city) => !city.companyActive);
@@ -38,18 +37,14 @@ export function Expansion({ data }: { data: DashboardData }) {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-[26px] font-medium tracking-[-0.03em]">Onde expandir</h1>
+        <h1 className="text-[26px] font-medium tracking-[-0.03em]">Expansão</h1>
         <p className="mt-2 max-w-[760px] text-[14px] leading-relaxed text-slate">
-          Reunimos o comportamento de todas as cidades atendidas para sugerir destinos que merecem uma pesquisa local.
+          Compare destinos e escolha onde realizar uma pesquisa local.
         </p>
         <p className="mt-3 text-[13px] font-medium text-brand">
           Atuação atual: {data.company.regionLabels.join(", ")}
         </p>
       </header>
-
-      <p role="note" className="rounded-lg border border-orange-200 bg-orange-50 p-4 text-[13px] leading-relaxed text-orange-900">
-        Triagem exploratória com dados simulados. O ranking ajuda a escolher onde pesquisar; não comprova demanda nem garante vendas.
-      </p>
 
       <Panel title="1. Escolha o produto e o perfil" caption={ANALYSIS_PERIOD_LABEL}>
         <div className="grid gap-5 xl:grid-cols-3 [&_details]:w-full [&_select]:h-12 [&_summary]:h-12">
@@ -62,7 +57,6 @@ export function Expansion({ data }: { data: DashboardData }) {
             <Select value={tier} onChange={setTier} options={[
               { value: "premium", label: product.premium },
               { value: "popular", label: product.value },
-              { value: "outra", label: "Outras marcas" },
             ]} />
           </label>
           <label className="flex flex-col gap-2 text-[13px] font-medium">
@@ -76,17 +70,21 @@ export function Expansion({ data }: { data: DashboardData }) {
         <p className="mt-4 text-[13px] font-medium text-brand">
           Referência consolidada: {int(source.cities)} cidades atendidas · {int(data.users)} domicílios do Cestinha.
         </p>
-        <p className="mt-2 text-[12px] leading-relaxed text-muted">
-          Somamos domicílios e ocorrências, inclusive nas cidades com pouca procura, sem fazer média simples das taxas.
-          Essa base não representa automaticamente todos os moradores.
-        </p>
-        <p role="note" className="mt-3 text-[13px] leading-relaxed text-slate">
-          {profile === "zone"
-            ? `Destino: domicílios urbanos e rurais do Censo ${IBGE_YEARS.census}. Comportamento do app simulado.`
-            : "Perfil do destino simulado, não observado no Censo. Usamos a composição conjunta da população sintética, incluindo não usuários, ajustada aos totais censitários por zona. Não usamos as listas do destino."}
-        </p>
         <details className="mt-4 text-[12px] text-slate">
-          <summary className="w-fit cursor-pointer font-medium">Cobertura dos grupos da referência</summary>
+          <summary className="w-fit cursor-pointer font-medium">Metodologia</summary>
+          <p className="mt-3 leading-relaxed">
+            Somamos domicílios e ocorrências, inclusive nas cidades com pouca procura, sem fazer média simples das taxas.
+            Essa base não representa automaticamente todos os moradores.
+          </p>
+          <p role="note" className="mt-3 text-[13px] leading-relaxed text-slate">
+            {profile === "zone"
+              ? `Destino: domicílios urbanos e rurais do Censo ${IBGE_YEARS.census}. Comportamento do app simulado.`
+              : "Perfil do destino simulado, não observado no Censo. Usamos a composição conjunta da população sintética, incluindo não usuários, ajustada aos totais censitários por zona. Não usamos as listas do destino."}
+          </p>
+          <p className="mt-3 leading-relaxed">
+            Aplicamos as taxas da referência aos grupos do destino, supondo comportamento semelhante entre cidades
+            e entre usuários e não usuários. Preços, concorrência e distribuição não são controlados.
+          </p>
           <p className="my-3">Taxas publicadas apenas com pelo menos {MIN_PUBLISHED_USERS} domicílios por grupo. Sem cobertura em um grupo povoado do destino, a cidade não recebe projeção.</p>
           <p className="mb-3">Idade e escolaridade descrevem o cadastro sintético, não todos os moradores. Renda usa as faixas do gerador; tamanho da família usa 1–2, 3–4 e 5 ou mais pessoas. Perfis mais detalhados não garantem maior precisão.</p>
           <ul className="space-y-1">{Object.entries(groups).map(([key, group]) => (
@@ -95,7 +93,10 @@ export function Expansion({ data }: { data: DashboardData }) {
         </details>
       </Panel>
 
-      <Panel title="2. Cidades sugeridas para expansão" caption="Somente cidades onde a Serra Azul ainda não atua. Projeções condicionadas ao comportamento da referência.">
+      <Panel title="2. Cidades para investigar" caption="Somente cidades onde a Serra Azul ainda não atua.">
+        <p role="note" className="mb-4 text-[13px] text-slate">
+          Cenário exploratório, não previsão de vendas. O ranking não comprova demanda.
+        </p>
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <label className="block w-full text-[13px] text-slate sm:w-64">
             Buscar no ranking
@@ -106,17 +107,14 @@ export function Expansion({ data }: { data: DashboardData }) {
             { value: "listed", label: "Mais famílias" }, { value: "rate", label: "Maior proporção" },
           ]} />
         </div>
-        <p className="mb-3 text-[12px] text-muted">
-          {order === "listed" ? "Prioriza o número estimado de famílias, favorecendo mercados maiores." : "Prioriza a parcela estimada de famílias, independentemente do tamanho da cidade."}
-        </p>
         <div className="overflow-x-auto">
           <table className="tabular w-full min-w-[500px] text-right text-[13px]">
             <thead className="border-b border-line text-[12px] text-muted">
               <tr>
                 <th scope="col" className="py-3 pr-4 text-left font-medium">Posição</th>
                 <th scope="col" className="py-3 text-left font-medium">Cidade</th>
-                <th scope="col" className="px-3 py-3 font-medium">Famílias estimadas</th>
-                <th scope="col" className="py-3 pl-3 font-medium">Proporção estimada</th>
+                <th scope="col" className="px-3 py-3 font-medium">Famílias projetadas</th>
+                <th scope="col" className="py-3 pl-3 font-medium">Proporção projetada</th>
               </tr>
             </thead>
             <tbody>{filtered.slice(0, limit).map((city) => (
@@ -147,22 +145,12 @@ export function Expansion({ data }: { data: DashboardData }) {
       {target && <section className="space-y-4" aria-label="Pesquisa na cidade selecionada">
         <h2 className="text-[18px] font-medium">3. Investigue a cidade escolhida</h2>
         <Panel title={`${brand} em ${target.name}`} caption={`Referência consolidada · ${EXPANSION_PROFILES[profile]}${profile === "zone" ? "" : " · Perfil simulado"}`}>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <p className="tabular text-[32px] font-medium">≈ {int(target.projection.listed)} famílias</p>
-              <p className="mt-2 text-[14px] text-slate">
-                {pct(target.projection.rate)} dos domicílios listariam a marca se tivessem o comportamento da referência.
-              </p>
-            </div>
-            <p className="text-[13px] leading-relaxed text-muted">
-              Base: {int(target.projection.households)} domicílios no Censo {IBGE_YEARS.census}.
-              A ausência da marca no destino não significa falta de interesse.
-              Precisamos pesquisar os moradores antes de concluir sobre a expansão.
-            </p>
-          </div>
+          <p className="text-[13px] text-slate">
+            Pesquisar o interesse na marca entre os domicílios urbanos e rurais, com amostragem aleatória estratificada.
+          </p>
           <details key={`${target.code}:${productId}:${tier}:${profile}`} className="mt-6 border-t border-line pt-5">
             <summary className="w-fit cursor-pointer rounded-md bg-ink px-4 py-3 text-[14px] font-medium text-white focus-visible:outline-2 focus-visible:outline-brand">
-              Planejar pesquisa nesta cidade
+              Planejar pesquisa em {target.name}
             </summary>
             <div className="mt-5 space-y-4 text-[14px] leading-relaxed text-slate">
               <p className="font-medium text-brand">Proposta de pesquisa em {target.name} · Ainda não realizada</p>
@@ -194,17 +182,6 @@ export function Expansion({ data }: { data: DashboardData }) {
         </Panel>
       </section>}
 
-      <details className="rounded-xl border border-line bg-white p-5 text-[13px] text-slate">
-        <summary className="w-fit cursor-pointer font-medium text-ink">Por que usamos os dados do Cestinha?</summary>
-        <p className="mt-3 max-w-[760px] leading-relaxed">
-          O app registra a presença da marca nas listas onde ela já é oferecida. Combinamos essas taxas com os domicílios
-          de outras cidades para sugerir onde investigar. Isso supõe hábitos semelhantes dentro de cada grupo escolhido.
-          Renda, idade, escolaridade e tamanho da família no destino são simulados; preços, concorrência e distribuição não são controlados.
-          A pesquisa local proposta busca evidência sobre
-          o interesse no destino; o ranking não substitui essa pesquisa.
-        </p>
-        <Link href="/app/metodos" className="mt-3 inline-block font-medium text-brand">Como funciona ›</Link>
-      </details>
     </div>
   );
 }

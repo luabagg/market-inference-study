@@ -44,6 +44,7 @@ export default function PricingPage() {
           <Link href="/" aria-label="Fração, página inicial"><Logo /></Link>
           <nav aria-label="Navegação do site" className="flex gap-5 text-[13px] font-medium text-slate">
             <Link href="/" className="hover:text-ink">Início</Link>
+            <Link href="/fontes" className="hover:text-ink">Fontes</Link>
             <Link href="/app/mapa" className="text-brand hover:text-brand-strong">Ver demonstração ›</Link>
           </nav>
         </div>
@@ -133,7 +134,6 @@ export default function PricingPage() {
       <footer className="border-t border-line bg-white">
         <div className="mx-auto flex max-w-[1160px] flex-wrap justify-between gap-4 px-4 py-6 text-[13px] text-muted sm:px-8">
           <p>Fração · Projeto acadêmico de Técnicas de Amostragem, UFSM.</p>
-          <Link href="/fontes" className="font-medium text-ink hover:text-brand">Fontes e dados simulados ›</Link>
         </div>
       </footer>
     </div>
