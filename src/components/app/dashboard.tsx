@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { ORGANIZATION, PRODUCTS, type ProductId, productById } from "@/mundo/products";
-import { PERIODO, PERIODO_LABEL } from "@/mundo/periodo";
+import { ORGANIZATION, PRODUCTS, type ProductId, productById } from "@/world/products";
+import { ANALYSIS_PERIOD, ANALYSIS_PERIOD_LABEL } from "@/world/period";
 import type { DashboardData } from "@/lib/analysis";
 import { getCityResults, topCities } from "@/lib/city-results";
 import { int, pct } from "@/lib/format";
@@ -33,13 +32,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
         <p className="text-[13px] text-muted">{ORGANIZATION.name}</p>
         <h1 className="text-[26px] font-medium tracking-[-0.03em]">Resultados do Cestinha</h1>
         <p className="mt-1 max-w-[720px] text-[14px] leading-relaxed text-slate">
-          {int(data.users)} domicílios do Cestinha nas cidades atendidas pela Serra Azul. Atuação atual: {data.company.regionLabels.join(", ")}.{" "}
-          <Link href="/app/metodos" className="font-medium text-brand hover:text-brand-strong">
-            Como calculamos ›
-          </Link>
-        </p>
-        <p className="mt-3 text-[13px] font-medium text-ink">
-          Período analisado: {PERIODO_LABEL} · {PERIODO.dias} dias
+          {int(data.users)} domicílios · {data.company.regionLabels.join(", ")} · {ANALYSIS_PERIOD_LABEL} ({ANALYSIS_PERIOD.dias} dias)
         </p>
       </header>
 
@@ -59,8 +52,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
       <section aria-label="Área dos resultados" className="rounded-xl border border-line bg-white p-4">
         <div className="flex flex-wrap items-center gap-4">
           <div className="min-w-0 flex-1">
-            <h2 className="text-[13px] font-medium text-ink">Onde você quer analisar?</h2>
-            <p className="mt-1 text-[12px] text-muted">Selecione as cidades atendidas que você quer analisar.</p>
+            <h2 className="text-[13px] font-medium text-ink">Cidades atendidas</h2>
           </div>
           <CityPicker cities={servedCities} multiple value={cityCodes} onChange={setCityCodes} allLabel="Todas as cidades atendidas" />
           {cityCodes.length > 0 && <button type="button" onClick={() => setCityCodes([])} className="text-[13px] font-medium text-brand hover:text-brand-strong">Limpar filtro</button>}
@@ -88,19 +80,13 @@ export function Dashboard({ data }: { data: DashboardData }) {
         <Kpi title={`Listaram ${product.value}`} figure={overall.popular} color={VALUE_COLOR} />
         <Kpi title="Listaram outras marcas" figure={overall.outra} color={OTHER_COLOR} />
       </div>
-      <div role="note" className="flex items-start gap-3 rounded-lg border border-orange-200 bg-orange-50 p-4 text-[13px] leading-relaxed text-orange-900">
-        <svg aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-orange-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m12 3 10 18H2L12 3Z" />
-          <path d="M12 9v4m0 4h.01" />
-        </svg>
-        <p>
-          Um usuário pode listar mais de uma marca no período analisado. Os percentuais não somam necessariamente 100%.
-        </p>
-      </div>
+      <p className="text-[12px] text-muted">
+        Uma família pode listar várias marcas; os percentuais não somam necessariamente 100%.
+      </p>
 
-      <section className="space-y-4" aria-label="Dados dos seus clientes">
+      <section className="space-y-4" aria-label="Perfil de quem listou a marca">
         <header>
-          <h2 className="text-[18px] font-medium">Dados dos seus clientes</h2>
+          <h2 className="text-[18px] font-medium">Perfil de quem listou a marca</h2>
           <p className="mt-1 text-[13px] text-muted">
             Perfil dos {int(profile.users)} responsáveis pelo cadastro que listaram {product.premium} ou {product.value}.
           </p>

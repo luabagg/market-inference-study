@@ -22,15 +22,15 @@ registerHooks({
   },
 });
 
-const { GeradorDePopulacao } = await import("@/mundo/gerador/gerador");
-const { consolidar } = await import("@/mundo/gerador/consolidar");
-const { BEHAVIORS, POPULATION_SEED, STATE_HOUSEHOLDS } = await import("@/mundo/population");
-const { ORGANIZATION, PRODUCTS } = await import("@/mundo/products");
-const { REGIONS } = await import("@/mundo/geography");
+const { PopulationGenerator } = await import("@/world/generator/generator");
+const { consolidateConsumers } = await import("@/world/generator/consolidation");
+const { BEHAVIORS, POPULATION_SEED, STATE_HOUSEHOLDS } = await import("@/world/population");
+const { ORGANIZATION, PRODUCTS } = await import("@/world/products");
+const { REGIONS } = await import("@/world/geography");
 const { getProductCustomers } = await import("@/lib/consumption");
 const { buildDashboardData } = await import("@/lib/dashboard-data");
 const { buildLandingFacts } = await import("@/lib/landing-facts");
-type Tier = import("@/mundo/products").Tier;
+type Tier = import("@/world/products").Tier;
 
 const { values } = parseArgs({ options: {
   cenario: { type: "string", default: "serra" },
@@ -59,10 +59,10 @@ const save = async (path: string, contents: unknown) => {
 
 const started = performance.now();
 const { cadastros, listas } = BEHAVIORS.reduce(
-  (generator, behavior) => generator.adicionarComportamento(behavior),
-  new GeradorDePopulacao({ semente: POPULATION_SEED, tamanho: STATE_HOUSEHOLDS, regioesAtendidas: regions }),
-).gerar();
-const state = consolidar(cadastros, listas);
+  (generator, behavior) => generator.addBehavior(behavior),
+  new PopulationGenerator({ semente: POPULATION_SEED, tamanho: STATE_HOUSEHOLDS, regioesAtendidas: regions }),
+).generate();
+const state = consolidateConsumers(cadastros, listas);
 const users = state.filter((user) => user.usesApp);
 await mkdir("data/generated", { recursive: true });
 await mkdir("public/data/maps", { recursive: true });

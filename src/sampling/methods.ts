@@ -11,8 +11,8 @@
  * method with the smallest average variance across all of them, not the one
  * that wins a single question.
  */
-import type { MotorAmostragem } from "@/estatistica";
-import type { Consumer } from "@/mundo/population";
+import type { SamplingEngine } from "@/statistics";
+import type { Consumer } from "@/world/population";
 import type { StudyPlan } from "@/sampling/study-plan";
 import { type Design, prepareSimulation, repeat } from "./simulation";
 import { variable, type VariableId } from "./variables";
@@ -43,7 +43,7 @@ export type QuestionComparison = {
 export const COMPARED_DESIGNS: Design[] = ["aas", "aes-proporcional", "aes-neyman", "aes-igual", "as"];
 
 export const compareMethods = (
-  motor: MotorAmostragem,
+  engine: SamplingEngine,
   units: Consumer[],
   plan: StudyPlan,
   questions: VariableId[],
@@ -52,7 +52,7 @@ export const compareMethods = (
 ): QuestionComparison[] =>
   questions.map((variableId) => {
     const runs = COMPARED_DESIGNS.map((design) => {
-      const prepared = prepareSimulation(motor, units, {
+      const prepared = prepareSimulation(engine, units, {
         variable: variableId,
         design,
         n: plan.sampleSize,

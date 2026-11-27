@@ -10,7 +10,7 @@ export default function AppError({ error, reset }: { error: Error; reset: () => 
       <p className="text-[13px] font-medium text-sample">O motor estatístico parou aqui</p>
       <h1 className="mt-2 text-[22px] font-medium tracking-[-0.02em]">{error.message}</h1>
       <p className="mt-3 text-[14px] leading-relaxed text-slate">
-        Implemente essa função em <code className="font-mono text-[13px]">src/estatistica/aluno.ts</code> e confira com{" "}
+        Implemente essa função em <code className="font-mono text-[13px]">src/statistics/student.ts</code> e confira com{" "}
         <code className="font-mono text-[13px]">MOTOR=aluno pnpm test</code>. Para voltar ao motor de referência, rode o app
         sem <code className="font-mono text-[13px]">NEXT_PUBLIC_MOTOR</code>.
       </p>

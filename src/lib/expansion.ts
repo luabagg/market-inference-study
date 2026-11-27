@@ -1,9 +1,9 @@
-import type { Zona } from "@/mundo/gerador/tipos";
+import type { Zone } from "@/world/generator/types";
 
 /** Projects source-city listing rates onto target-city households, assuming equal behavior within each zone.
  * Returns null if a populated target zone lacks a valid source rate or if the target has no households.
  */
-export function projectExpansion(rates: Record<Zona, number | null>, households: Record<Zona, number>) {
+export function projectExpansion(rates: Record<Zone, number | null>, households: Record<Zone, number>) {
   return projectProfile(rates, households);
 }
 
@@ -24,7 +24,7 @@ export function projectProfile(rates: Record<string, number | null>, households:
 }
 
 /** Compares a source-based projection with held-out destination app data, using the destination app's zone mix. */
-export function verifyExpansion(rates: Record<Zona, number | null>, destinationUsers: Record<Zona, number>, observed: number | null) {
+export function verifyExpansion(rates: Record<Zone, number | null>, destinationUsers: Record<Zone, number>, observed: number | null) {
   if (observed === null || !Number.isFinite(observed) || observed < 0 || observed > 1) return null;
   const projection = projectExpansion(rates, destinationUsers);
   if (!projection) return null;
@@ -32,8 +32,8 @@ export function verifyExpansion(rates: Record<Zona, number | null>, destinationU
 }
 
 /** Ranks other cities by source-based potential, without using their observed purchasing behavior. */
-export function rankExpansionCities<T extends { code: number; name: string; households: Record<Zona, number> }>(
-  rates: Record<Zona, number | null>,
+export function rankExpansionCities<T extends { code: number; name: string; households: Record<Zone, number> }>(
+  rates: Record<Zone, number | null>,
   cities: T[],
   sourceCode: number,
   order: "listed" | "rate" = "listed",

@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
-import { METHOD_SOURCES } from "@/mundo/sources";
+import { METHOD_SOURCES } from "@/world/sources";
 
-export const metadata: Metadata = { title: "Estudo dos usuários do Cestinha · Fração" };
+export const metadata: Metadata = { title: "Playground de amostragem · Fração" };
 
 const SECTIONS = [
-  ["dados", "Dados"],
-  ["aas", "AAS"],
-  ["aes", "Estratificada"],
-  ["as", "Sistemática"],
-  ["ht", "Horvitz–Thompson"],
+  ["playground", "Playground"],
   ["comparacao", "Comparação"],
-  ["vies", "Viés"],
-  ["laboratorio", "Laboratório"],
+  ["limites", "Limites"],
 ];
 
 export default function CestinhaStudyLayout({ children }: { children: React.ReactNode }) {
@@ -30,13 +25,13 @@ export default function CestinhaStudyLayout({ children }: { children: React.Reac
       </header>
       <div>
         <h1 className="max-w-[760px] text-[34px] leading-[1.1] font-medium tracking-[-0.035em] sm:text-[42px]">
-          Estudo dos usuários do Cestinha.
+          Playground de amostragem
         </h1>
         <p className="mt-5 max-w-[760px] text-[15px] leading-relaxed text-slate">
-          Exercícios de amostragem aleatória simples, sistemática e estratificada dentro da base do app.
-          Usamos os resultados conhecidos para comparar os métodos. Este estudo é independente da estimativa de expansão.
+          Sorteie domicílios do Cestinha e veja como uma amostra estima o comportamento da base.
+          Os dados são simulados; os resultados não representam todos os moradores de uma cidade.
         </p>
-        <div className="mt-16">{children}</div>
+        <div className="mt-8">{children}</div>
         <footer className="mt-16 border-t border-line pt-6 text-[13px] text-muted">
           {METHOD_SOURCES.map((source) => (
             <p key={source.name}>{source.name} · {source.publisher}. {source.usedFor}</p>

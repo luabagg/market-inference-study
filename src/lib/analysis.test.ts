@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { MUNICIPALITIES } from "@/mundo/geography";
-import { getPopulation } from "@/mundo/population-data";
+import { MUNICIPALITIES } from "@/world/geography";
+import { getPopulation } from "@/world/population-data";
 import { getDashboardData } from "./analysis";
 
 test("city results include all app households and use IBGE codes rather than municipality indices", () => {

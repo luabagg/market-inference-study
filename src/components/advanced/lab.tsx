@@ -1,446 +1,247 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { type Confianca, motor } from "@/estatistica";
-import { MUNICIPALITIES } from "@/mundo/geography";
-import { distanceKm, STORE_ATTRIBUTION, STORE_TYPES, STORES, type StoreType } from "@/mundo/stores";
+import { type ConfidenceLevel, engine } from "@/statistics";
 import { STUDY } from "@/sampling/study-plan";
-import { BEHAVIORS, type Consumer, ZONES } from "@/mundo/population";
-import { brl, brlExact, int, num, pct, pp } from "@/lib/format";
+import type { Consumer } from "@/world/population";
+import { brl, int, num, pct, pp } from "@/lib/format";
 import {
-  DESIGNS,
-  type Design,
-  prepareSimulation,
-  repeat,
-  type RepetitionSummary,
-  runOnce,
-  type SimulationConfig,
+  type Design, prepareSimulation, repeat, type PreparedSimulation,
+  type RepetitionSummary, runOnce, type SimulationConfig,
 } from "@/sampling/simulation";
 import { SIMULATOR_VARIABLES, STRATIFIERS, type StratifierId, variable, type VariableId } from "@/sampling/variables";
-import { BASEMAP_LABELS, type Basemap, BrazilCanvas, type SampledPoint, STORE_COLORS, STRATUM_COLORS } from "@/components/app/brazil-canvas";
-import { Field, Panel, Segmented, Select, Toggle } from "@/components/app/ui";
+import { ANALYSIS_PERIOD_LABEL } from "@/world/period";
+import { Field, Panel, Select } from "@/components/app/ui";
 import { RepetitionChart } from "./repetition-chart";
+import { SampleDetails } from "./sample-details";
+import { SampleMap } from "./sample-map";
 
 const REPETITIONS = 500;
 
-/** Free-form simulator for the live presentation: any variable, design, strata and n. */
+/** Runs one sampling experiment and explains its estimates for the selected question. */
 export function SamplingLab({ units }: { units: Consumer[] }) {
   const [config, setConfig] = useState<SimulationConfig>({
-    variable: "ticket",
-    design: "aes-igual",
-    n: 600,
-    stratifyBy: "region",
-    confidence: 0.95,
+    variable: "premium:cafe",
+    design: "aas",
+    n: STUDY.sampleSize,
+    stratifyBy: "regionIncome",
+    confidence: STUDY.confidence,
   });
-  const [seed, setSeed] = useState(1);
-  const [basemap, setBasemap] = useState<Basemap>("renda");
-  const [showStores, setShowStores] = useState(false);
-  const [hover, setHover] = useState<{ point: SampledPoint; x: number; y: number } | null>(null);
-  const [repetition, setRepetition] = useState<{ key: string; design: RepetitionSummary; aas: RepetitionSummary } | null>(null);
+  const [seed, setSeed] = useState(STUDY.seed);
+  const [repetition, setRepetition] = useState<{
+    plan: PreparedSimulation; design: RepetitionSummary; aas: RepetitionSummary;
+  } | null>(null);
   const [running, setRunning] = useState(false);
-
+  const [error, setError] = useState("");
+  const stratified = config.design.startsWith("aes");
   const strataCount = useMemo(
     () => new Set(units.map(STRATIFIERS[config.stratifyBy].key)).size,
     [units, config.stratifyBy],
   );
-  // AES needs at least 2 units per stratum to compute s²h.
-  const minN = config.design.startsWith("aes") ? 2 * strataCount : 10;
-  const effective = { ...config, n: Math.max(config.n, minN) };
-  const configKey = JSON.stringify(effective);
-
-  const prepared = useMemo(() => prepareSimulation(motor, units, effective), [units, configKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const maxN = Math.min(3000, units.length);
+  // Each stratum needs two observations to estimate its variance.
+  const minN = Math.min(maxN, stratified ? 2 * strataCount : 10);
+  const effective = useMemo(() => ({ ...config, n: Math.min(maxN, Math.max(config.n, minN)) }), [config, maxN, minN]);
+  const prepared = useMemo(() => prepareSimulation(engine, units, effective), [units, effective]);
   const result = useMemo(() => runOnce(prepared, seed), [prepared, seed]);
-
   const v = prepared.variable;
   const format = v.kind === "proportion" ? pct : brl;
-  const formatMargin = v.kind === "proportion" ? pp : brl;
+  const formatDifference = v.kind === "proportion" ? pp : brl;
   const estimate = result.estimate;
+  const difference = estimate.estimativa - prepared.truth;
   const covered = estimate.ic[0] <= prepared.truth && prepared.truth <= estimate.ic[1];
+  const currentRepetition = repetition?.plan === prepared ? repetition : null;
+  const varianceRatio = currentRepetition && currentRepetition.aas.empiricalVariance > 0
+    ? currentRepetition.design.empiricalVariance / currentRepetition.aas.empiricalVariance
+    : null;
 
-  // Horvitz–Thompson view of the same sample: Σ w y and Σ w (= N̂).
-  const sampledY = result.sample.map((s) => v.value(units[s.unit]));
-  const pis = result.sample.map((s) => s.pi);
-  const htTotal = motor.ht.total(sampledY, pis);
-  const htN = motor.ht.total(sampledY.map(() => 1), pis);
-
-  const update = <K extends keyof SimulationConfig>(key: K, value: SimulationConfig[K]) =>
+  const update = <K extends keyof SimulationConfig>(key: K, value: SimulationConfig[K]) => {
     setConfig((c) => ({ ...c, [key]: value }));
+    setError("");
+  };
 
   const runRepetitions = () => {
     setRunning(true);
-    // Let the button paint its busy state before the synchronous work starts.
+    setError("");
+    // Paint the busy state before the synchronous simulation starts.
     setTimeout(() => {
-      const aasPrepared = prepareSimulation(motor, units, { ...effective, design: "aas" });
-      setRepetition({
-        key: configKey,
-        design: repeat(prepared, REPETITIONS, seed * 7919),
-        aas: repeat(aasPrepared, REPETITIONS, seed * 7919 + 1),
-      });
-      setRunning(false);
+      try {
+        const summary = repeat(prepared, REPETITIONS, seed * 7919);
+        const aas = effective.design === "aas" ? summary : repeat(
+          prepareSimulation(engine, units, { ...effective, design: "aas" }), REPETITIONS, seed * 7919 + 1,
+        );
+        setRepetition({ plan: prepared, design: summary, aas });
+      } catch {
+        setError("Não foi possível concluir as repetições. Tente novamente.");
+      } finally {
+        setRunning(false);
+      }
     }, 30);
   };
-  const currentRepetition = repetition?.key === configKey ? repetition : null;
-
-  const hovered = hover ? units[hover.point.unit] : null;
 
   return (
-    <div className="space-y-6">
-      <p className="max-w-[760px] text-[14px] text-slate">
-        {STUDY.targetLabel}, N = {int(units.length)}. Cada ponto cinza é um usuário. Os coloridos são os sorteados, e o tamanho de
-        cada um mostra o peso w = 1/π: quantos usuários ele representa na estimativa.
-      </p>
-
-      <div className="grid gap-4 xl:grid-cols-[300px_1fr]">
-        <Panel title="Plano amostral" className="h-fit">
-          <div className="space-y-4">
-            <Field label="O que estimar">
-              <Select
-                value={config.variable}
-                onChange={(value) => update("variable", value as VariableId)}
-                options={SIMULATOR_VARIABLES.map((id) => ({ value: id, label: variable(id).label }))}
-              />
-            </Field>
-            <Field label="Plano">
-              <Select
-                value={config.design}
-                onChange={(value) => update("design", value as Design)}
-                options={(Object.keys(DESIGNS) as Design[]).map((d) => ({ value: d, label: DESIGNS[d].label }))}
-              />
-            </Field>
-            <Field label={config.design.startsWith("aes") ? "Estratos" : "Cores no mapa"}>
-              <Select
-                value={config.stratifyBy}
-                onChange={(value) => update("stratifyBy", value as StratifierId)}
-                options={(Object.keys(STRATIFIERS) as StratifierId[]).map((s) => ({ value: s, label: STRATIFIERS[s].label }))}
-              />
-            </Field>
-            <Field label={`Tamanho da amostra: n = ${int(effective.n)}`}>
-              <input
-                type="range"
-                min={minN}
-                max={3000}
-                step={10}
-                value={effective.n}
-                onChange={(e) => update("n", Number(e.target.value))}
-                className="w-full accent-[var(--color-brand)]"
-              />
-              <div className="flex justify-between text-[11px] text-muted">
-                <span>{minN}</span>
-                <span>fração n/N = {pct(effective.n / units.length, 2)}</span>
-                <span>3.000</span>
-              </div>
-            </Field>
-            <div>
-              <span className="mb-1.5 block text-[12px] font-medium text-slate">Confiança</span>
-              <Segmented
-                label="Confiança"
-                value={config.confidence}
-                onChange={(value) => update("confidence", value as Confianca)}
-                options={[
-                  { value: 0.9, label: "90%" },
-                  { value: 0.95, label: "95%" },
-                  { value: 0.99, label: "99%" },
-                ]}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <button
-                onClick={() => setSeed((s) => s + 1)}
-                className="h-9 rounded-md bg-ink text-[13px] font-medium text-white transition hover:bg-ink/85"
-              >
-                Sortear de novo
-              </button>
-              <button
-                onClick={runRepetitions}
-                disabled={running}
-                className="h-9 rounded-md border border-line bg-white text-[13px] font-medium transition hover:border-ink/30 disabled:opacity-60"
-              >
-                {running ? "Calculando…" : `Repetir ${REPETITIONS}×`}
-              </button>
-            </div>
-            <p className="text-[12px] text-muted">Sorteio nº {seed}. O mesmo número sempre gera a mesma amostra.</p>
-            <SampleSizeHelper
-              key={configKey}
-              units={units}
-              result={result}
-              prepared={prepared}
-              confidence={config.confidence}
-              onUse={(n) => update("n", n)}
-            />
+    <div className="space-y-8">
+      <section id="playground" className="scroll-mt-20 space-y-4" aria-label="Playground de amostragem">
+        <p className="text-[12px] text-muted">Listas de {ANALYSIS_PERIOD_LABEL}</p>
+        <h2 className="max-w-[840px] text-[24px] leading-tight font-medium tracking-[-0.03em] sm:text-[30px]">{v.question}</h2>
+        <dl className="grid gap-4 rounded-xl border border-line bg-white p-5 text-[13px] sm:grid-cols-2">
+          <div>
+            <dt className="font-medium">Quem estamos estudando?</dt>
+            <dd className="mt-1 text-slate">{int(units.length)} domicílios simulados que usam o Cestinha no RS.</dd>
           </div>
-        </Panel>
+          <div>
+            <dt className="font-medium">O que é sorteado?</dt>
+            <dd className="mt-1 text-slate">Um cadastro domiciliar. Não sorteamos listas nem cada morador separadamente.</dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="font-medium">Qual é a variável?</dt>
+            <dd className="mt-1 leading-relaxed text-slate">{v.measurement}</dd>
+          </div>
+        </dl>
 
-        <section className="relative overflow-hidden rounded-xl border border-line bg-white">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-slate">
-              {(prepared.strata.length <= 8 ? prepared.strata : prepared.strata.slice(0, 8)).map((s, h) => (
-                <span key={s.key} className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: STRATUM_COLORS[h % STRATUM_COLORS.length] }} />
-                  {s.label}
+        <div className="grid items-start gap-4 xl:grid-cols-[320px_1fr]">
+          <Panel title="1. Configure a amostra">
+            <div className="space-y-5">
+              <Field label="Pergunta">
+                <Select value={config.variable} onChange={(value) => update("variable", value as VariableId)}
+                  options={SIMULATOR_VARIABLES.map((id) => ({ value: id, label: variable(id).label }))} />
+              </Field>
+              <Field label="Método de seleção">
+                <Select value={stratified ? "aes" : config.design}
+                  onChange={(value) => update("design", value === "aes" ? "aes-proporcional" : value as Design)}
+                  options={[
+                    { value: "aas", label: "Aleatória simples" },
+                    { value: "aes", label: "Estratificada" },
+                    { value: "as", label: "Sistemática" },
+                  ]} />
+              </Field>
+              {stratified && <Field label="Separar os domicílios por">
+                <Select value={config.stratifyBy} onChange={(value) => update("stratifyBy", value as StratifierId)}
+                  options={Object.values(STRATIFIERS).map((s) => ({ value: s.id, label: s.label }))} />
+              </Field>}
+              <Field label={`Tamanho da amostra: ${int(prepared.n)} domicílios`}>
+                <input type="range" min={minN} max={maxN} step={1} value={prepared.n}
+                  onChange={(e) => update("n", Number(e.target.value))} className="w-full accent-[var(--color-brand)]" />
+                <span className="mt-1 flex justify-between text-[11px] text-muted">
+                  <span>{int(minN)}</span><span>{int(maxN)}</span>
                 </span>
-              ))}
-              {prepared.strata.length > 8 && <span className="text-muted">+{prepared.strata.length - 8} estratos (cores repetem)</span>}
+              </Field>
+              <details className="text-[13px] text-slate">
+                <summary className="w-fit cursor-pointer font-medium">Opções avançadas</summary>
+                <div className="mt-4 space-y-4">
+                  {stratified && <Field label="Distribuição da amostra entre grupos">
+                    <Select value={config.design} onChange={(value) => update("design", value as Design)} options={[
+                      { value: "aes-proporcional", label: "Proporcional ao tamanho de cada grupo" },
+                      { value: "aes-igual", label: "Mesmo número em cada grupo" },
+                      { value: "aes-neyman", label: "Neyman: tamanho e variação das respostas" },
+                    ]} />
+                  </Field>}
+                  <Field label="Nível de confiança">
+                    <select value={config.confidence} onChange={(e) => update("confidence", Number(e.target.value) as ConfidenceLevel)}
+                      className="h-9 w-full rounded-md border border-line bg-white px-3 text-[14px]">
+                      <option value={0.9}>90%</option><option value={0.95}>95%</option><option value={0.99}>99%</option>
+                    </select>
+                  </Field>
+                </div>
+              </details>
+              <button type="button" onClick={() => setSeed((s) => s + 1)}
+                className="w-full rounded-md bg-ink px-4 py-3 text-[14px] font-medium text-white hover:bg-ink/85">
+                Sortear nova amostra
+              </button>
+              <p className="text-[12px] text-muted">Sorteio nº {seed}. Alterar o plano recalcula a amostra automaticamente.</p>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-            <Toggle checked={showStores} onChange={setShowStores} label={`Mercados (${int(STORES.length)}, OSM)`} />
-            <Segmented
-              label="Fundo do mapa"
-              value={basemap}
-              onChange={setBasemap}
-              options={(["renda", "agro", "rural", "nenhum"] as Basemap[]).map((b) => ({ value: b, label: BASEMAP_LABELS[b] }))}
-            />
-            </div>
-          </div>
-          <div className="relative h-[560px] sm:h-[680px]">
-            <BrazilCanvas units={units} sample={result.sample} basemap={basemap} showStores={showStores} onHover={setHover} />
-            {hover && hovered && (
-              <div
-                className="pointer-events-none absolute z-10 w-[220px] rounded-lg border border-line bg-white p-3 text-[12px] shadow-lg"
-                style={{ left: Math.min(hover.x + 14, 9999), top: hover.y + 14 }}
-              >
-                <div className="font-medium text-ink">
-                  {MUNICIPALITIES[hovered.municipality].name} · {hovered.uf}
-                </div>
-                <div className="text-slate">{BEHAVIORS.find((b) => b.id === hovered.behavior)?.nome}</div>
-                <div className="text-muted">
-                  {ZONES[hovered.zone]} · {hovered.household} moradores · {brl(hovered.salary)}/mês
-                </div>
-                <div className="text-muted">
-                  Mercado principal: {STORE_TYPES[STORES[hovered.mainStore].type].toLowerCase()},{" "}
-                  {num(distanceKm(hovered.lon, hovered.lat, STORES[hovered.mainStore]), 1)} km
-                </div>
-                <dl className="tabular mt-2 grid grid-cols-2 gap-y-0.5">
-                  <dt className="text-muted">y</dt>
-                  <dd className="text-right">{v.kind === "proportion" ? (v.value(hovered) ? "1 (sim)" : "0 (não)") : brlExact(v.value(hovered))}</dd>
-                  <dt className="text-muted">π</dt>
-                  <dd className="text-right">{num(hover.point.weight ? 1 / hover.point.weight : 0, 4)}</dd>
-                  <dt className="text-muted">w = 1/π</dt>
-                  <dd className="text-right font-medium">{num(hover.point.weight, 1)}</dd>
-                </dl>
+          </Panel>
+
+          <Panel title="2. Entenda o resultado" caption={`Estimativa com ${int(prepared.n)} domicílios sorteados`}>
+            <div className="space-y-5" aria-live="polite">
+              <div>
+                <p className="text-[14px] text-slate">{v.estimateLabel}</p>
+                <p className="tabular mt-1 text-[40px] font-medium tracking-[-0.03em]">{format(estimate.estimativa)}</p>
+                <p className="text-[13px] text-slate">Margem de erro: ± {formatDifference(estimate.margem)}</p>
               </div>
-            )}
-            <div className="pointer-events-none absolute bottom-4 left-4 rounded-md bg-white/90 px-3 py-2 text-[11px] text-slate backdrop-blur">
-              {basemap !== "nenhum" ? `Fundo: ${BASEMAP_LABELS[basemap].toLowerCase()} por município (IBGE), em quintis. ` : ""}
-              Ponto maior = peso maior.
-              {showStores && (
-                <span className="mt-1 flex flex-wrap gap-x-3">
-                  {(Object.keys(STORE_TYPES) as StoreType[]).map((type) => (
-                    <span key={type} className="inline-flex items-center gap-1">
-                      <span className="h-2 w-2" style={{ background: STORE_COLORS[type] }} />
-                      {STORE_TYPES[type]}
-                    </span>
-                  ))}
-                  <span>{STORE_ATTRIBUTION}</span>
-                </span>
-              )}
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="Estimativa desta amostra" caption={`${DESIGNS[effective.design].label} · n = ${int(prepared.n)}`}>
-          <div className="tabular text-[30px] font-medium tracking-[-0.03em]">{format(estimate.estimativa)}</div>
-          <div className="tabular text-[13px] text-slate">
-            IC {config.confidence * 100}%: {format(estimate.ic[0])} a {format(estimate.ic[1])} (± {formatMargin(estimate.margem)})
-          </div>
-          <dl className="tabular mt-4 grid grid-cols-2 gap-y-1.5 border-t border-hairline pt-4 text-[13px]">
-            <dt className="text-muted">Valor real (parâmetro)</dt>
-            <dd className="text-right font-medium">{format(prepared.truth)}</dd>
-            <dt className="text-muted">Erro desta amostra</dt>
-            <dd className="text-right">{v.kind === "proportion" ? pp(estimate.estimativa - prepared.truth) : brl(estimate.estimativa - prepared.truth)}</dd>
-            <dt className="text-muted">Erro padrão</dt>
-            <dd className="text-right">{v.kind === "proportion" ? pp(estimate.ep, 2) : brlExact(estimate.ep)}</dd>
-            <dt className="text-muted">CV</dt>
-            <dd className="text-right">{num(estimate.cv * 100, 1)}%</dd>
-          </dl>
-          <div className={`mt-4 rounded-md px-3 py-2 text-[13px] font-medium ${covered ? "bg-brand-soft text-brand-strong" : "bg-sample-soft text-[#b4441b]"}`}>
-            {covered ? "O intervalo contém o valor real." : "O intervalo não contém o valor real. Acontece em cerca de 1 a cada 20 amostras com 95%."}
-          </div>
-          {result.systematic && (
-            <p className="mt-3 text-[12px] leading-relaxed text-muted">
-              Início r = {result.systematic.start}, intervalo k = {result.systematic.k}. {result.systematic.excluded} unidades no fim da
-              lista ficam fora para que N = nk. Variância por diferenças sucessivas (V̂₂): EP ={" "}
-              {v.kind === "proportion" ? pp(result.systematic.v2.ep, 2) : brlExact(result.systematic.v2.ep)}.
-            </p>
-          )}
-        </Panel>
-
-        <Panel title="Horvitz–Thompson" caption="O mesmo resultado escrito com pesos">
-          <div className="space-y-3 text-[13px]">
-            <Formula label="Soma dos pesos" expression="N̂ = Σ wᵢ" value={int(htN)} note={`N real = ${int(prepared.N)}`} />
-            <Formula
-              label="Total estimado"
-              expression="Ŷ = Σ wᵢ yᵢ"
-              value={v.kind === "proportion" ? `${int(htTotal)} consumidores` : brl(htTotal)}
-            />
-            <Formula label="Média" expression="Ŷ / N" value={format(htTotal / prepared.N)} note="igual à estimativa ao lado" />
-          </div>
-          <p className="mt-4 text-[12px] leading-relaxed text-muted">
-            {effective.design.startsWith("aes")
-              ? "Cada estrato tem seu π = mₕ/Nₕ. Estratos com menos sorteados por consumidor recebem pesos maiores."
-              : "Na AAS e na sistemática, π = n/N para todos, então todos os pesos são iguais e o HT vira N·ȳ."}
-          </p>
-        </Panel>
-
-        <Panel
-          title={`Distribuição em ${REPETITIONS} amostras`}
-          caption="Sorteia de novo várias vezes e compara com o valor real"
-        >
-          {currentRepetition ? (
-            <>
-              <RepetitionChart estimates={currentRepetition.design.estimates} truth={prepared.truth} format={format} />
-              <dl className="tabular mt-3 grid grid-cols-2 gap-y-1.5 text-[13px]">
-                <dt className="text-muted">Média das estimativas</dt>
-                <dd className="text-right">{format(currentRepetition.design.meanEstimate)}</dd>
-                <dt className="text-muted">ICs que contêm o real</dt>
-                <dd className="text-right font-medium">{pct(currentRepetition.design.coverage)}</dd>
-                <dt className="text-muted">Variância vs. AAS (EPA)</dt>
-                <dd className="text-right font-medium">
-                  {num(currentRepetition.design.empiricalVariance / currentRepetition.aas.empiricalVariance, 2)}
-                </dd>
+              <div className="rounded-lg bg-canvas p-4 text-[13px] leading-relaxed text-slate">
+                <p className="font-medium text-ink">Intervalo de confiança de {config.confidence * 100}%</p>
+                <p className="tabular mt-1">{format(estimate.ic[0])} a {format(estimate.ic[1])}</p>
+                <p className="mt-2">A faixa é calculada a partir desta amostra para estimar o valor na base do app. Não descreve todos os moradores do RS.</p>
+              </div>
+              <dl className="grid gap-4 border-t border-line pt-4 text-[13px] sm:grid-cols-2">
+                <div><dt className="text-slate">Valor conhecido na base simulada</dt><dd className="tabular mt-1 text-[20px] font-medium">{format(prepared.truth)}</dd></div>
+                <div><dt className="text-slate">Diferença para o valor conhecido</dt><dd className="tabular mt-1 text-[20px] font-medium">{difference > 0 ? "+" : ""}{formatDifference(difference)}</dd></div>
               </dl>
-              <p className="mt-2 text-[12px] text-muted">
-                {currentRepetition.design.empiricalVariance < currentRepetition.aas.empiricalVariance
-                  ? "EPA abaixo de 1: este plano erra menos que uma AAS do mesmo tamanho."
-                  : "EPA acima de 1: uma AAS do mesmo tamanho erraria menos que este plano."}
+              <p className="text-[12px] leading-relaxed text-muted">
+                Conhecemos o valor de toda a base porque os dados são simulados.
+                Neste sorteio, o intervalo {covered ? "contém" : "não contém"} esse valor.
               </p>
-            </>
-          ) : (
-            <div className="flex h-[200px] flex-col items-center justify-center rounded-lg border border-dashed border-line text-center text-[13px] text-muted">
-              <p>Nenhuma repetição para este plano ainda.</p>
-              <button onClick={runRepetitions} disabled={running} className="mt-3 font-medium text-brand hover:text-brand-strong">
-                {running ? "Calculando…" : `Repetir ${REPETITIONS}×`}
-              </button>
             </div>
-          )}
-        </Panel>
-      </div>
+          </Panel>
+        </div>
 
-      {result.strata && (
-        <Panel title="Estratos" caption="O que o motor recebeu e devolveu para cada estrato. A última coluna só existe porque a base é sintética.">
-          <div className="-mx-5 overflow-x-auto">
-            <table className="tabular w-full min-w-[720px] text-[13px]">
-              <thead>
-                <tr className="border-b border-line text-right text-[12px] text-muted">
-                  <th className="px-5 pb-2 text-left font-medium">Estrato</th>
-                  <th className="pb-2 font-medium">Nₕ</th>
-                  <th className="pb-2 font-medium">mₕ</th>
-                  <th className="pb-2 font-medium">πₕ</th>
-                  <th className="pb-2 font-medium">wₕ</th>
-                  <th className="pb-2 font-medium">ȳₕ</th>
-                  <th className="pb-2 font-medium">s²ₕ</th>
-                  <th className="px-5 pb-2 font-medium">Ȳₕ real</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.strata.map((s, h) => (
-                  <tr key={s.key} className="border-b border-hairline text-right last:border-0">
-                    <td className="px-5 py-2 text-left">
-                      <span className="inline-flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full" style={{ background: STRATUM_COLORS[h % STRATUM_COLORS.length] }} />
-                        {s.label}
-                      </span>
-                    </td>
-                    <td className="py-2">{int(s.Nh)}</td>
-                    <td className="py-2">{int(s.mh)}</td>
-                    <td className="py-2">{num(s.pi, 4)}</td>
-                    <td className="py-2 font-medium">{num(s.w, 1)}</td>
-                    <td className="py-2">{format(s.mean)}</td>
-                    <td className="py-2">{num(s.s2, v.kind === "proportion" ? 3 : 0)}</td>
-                    <td className="px-5 py-2 text-muted">{format(s.trueMean)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <details className="rounded-xl border border-line bg-white p-5 text-[13px] text-slate">
+          <summary className="w-fit cursor-pointer font-medium">Como funciona o método selecionado?</summary>
+          <div className="mt-3 space-y-3 leading-relaxed">
+            {config.design === "aas" && <p>Todos os domicílios do cadastro têm a mesma chance. Sorteamos sem reposição: nenhum domicílio aparece duas vezes na mesma amostra.</p>}
+            {stratified && <p>
+              Dividimos o cadastro por {STRATIFIERS[config.stratifyBy].label.toLowerCase()} em {strataCount} grupos, chamados estratos.
+              Sorteamos sem reposição dentro de cada grupo e combinamos os resultados com seus pesos.
+            </p>}
+            {config.design === "aes-proporcional" && <p>Grupos maiores recebem mais sorteados, proporcionalmente ao seu tamanho, com ajustes de arredondamento e mínimo por grupo.</p>}
+            {config.design === "aes-igual" && <p>A alocação igual busca o mesmo número de sorteados por grupo, respeitando o tamanho disponível. Isso pode ajudar a observar grupos pequenos, mas não garante menor erro no resultado geral.</p>}
+            {config.design === "aes-neyman" && <p>
+              Neyman distribui a amostra conforme o tamanho dos grupos e a variação da variável selecionada.
+              Aqui usamos a dispersão conhecida na base simulada. Em uma pesquisa real, seria preciso estimá-la com um piloto ou estudo anterior.
+            </p>}
+            {config.design === "as" && <p>Sorteamos um início e selecionamos um domicílio a cada {result.systematic?.k} registros na lista ordenada de norte a sul.</p>}
+            {v.kind === "proportion" && <p>Exemplo fictício com chances iguais: 24 respostas “sim” em 100 sorteados dão 24%. Quando as chances diferem, precisamos dos pesos para estimar a proporção no cadastro.</p>}
+          </div>
+        </details>
+        {result.systematic && <p role="note" className="rounded-lg border border-orange-200 bg-orange-50 p-4 text-[13px] leading-relaxed text-orange-900">
+          Limite da sistemática: {int(result.systematic.excluded)} registros no fim da lista ficam fora do sorteio.
+          A margem usa uma fórmula que supõe ordem aleatória, embora a lista esteja ordenada geograficamente.
+          O corte e a ordenação podem afetar o resultado e a cobertura do intervalo.
+        </p>}
+
+        <SampleMap units={units} prepared={prepared} result={result} />
+      </section>
+
+      <section id="comparacao" className="scroll-mt-20 space-y-4" aria-label="Comparação de sorteios">
+        <Panel title="3. O que muda se repetirmos o sorteio?" caption={v.estimateLabel}
+          action={<button type="button" onClick={runRepetitions} disabled={running}
+            className="shrink-0 rounded-md border border-line px-3 py-2 text-[13px] font-medium hover:bg-canvas disabled:opacity-60">
+            {running ? "Calculando…" : `Repetir ${REPETITIONS} sorteios`}
+          </button>}>
+          <p className="max-w-[760px] text-[14px] leading-relaxed text-slate">
+            Cada sorteio usa o mesmo plano, mas pode selecionar outros domicílios e produzir outra estimativa.
+            A pergunta e o tamanho da amostra continuam os mesmos.
+          </p>
+          <div className="mt-5" aria-live="polite" aria-busy={running}>
+            {error && <p role="alert" className="mb-4 text-[13px] text-sample">{error}</p>}
+            {!currentRepetition && <p role="status" className="rounded-lg border border-dashed border-line p-6 text-[13px] text-muted">Execute as repetições para comparar os resultados deste plano.</p>}
+            {currentRepetition && <>
+              <p className="mb-3 text-[13px] text-slate">Cada barra agrupa estimativas próximas. A altura mostra quantas amostras chegaram a esses valores.</p>
+              <RepetitionChart estimates={currentRepetition.design.estimates} truth={prepared.truth} format={format} />
+              <dl className="mt-5 grid gap-4 text-[13px] sm:grid-cols-2">
+                <div><dt className="text-slate">Média das {REPETITIONS} estimativas</dt><dd className="tabular mt-1 text-[22px] font-medium">{format(currentRepetition.design.meanEstimate)}</dd></div>
+                <div><dt className="text-slate">Intervalos que contêm o valor conhecido</dt><dd className="tabular mt-1 text-[22px] font-medium">{pct(currentRepetition.design.coverage)}</dd></div>
+              </dl>
+              <p className="mt-3 text-[12px] leading-relaxed text-muted">Esta média resume os {REPETITIONS} resultados dos sorteios, não as respostas de um único grupo de domicílios. A cobertura observada pode diferir da confiança escolhida.</p>
+              <details className="mt-5 border-t border-line pt-4 text-[13px] text-slate">
+                <summary className="w-fit cursor-pointer font-medium">Comparação de dispersão com a aleatória simples</summary>
+                <p className="mt-3">
+                  Razão entre as variâncias das estimativas: <strong>{varianceRatio === null ? "não definida: a referência não variou" : num(varianceRatio, 2)}</strong>.
+                  {" "}A referência usa a mesma pergunta, tamanho de amostra e confiança.
+                </p>
+                <p className="mt-2">Abaixo de 1 indica menor dispersão que a AAS nestas repetições; acima de 1 indica maior dispersão. Isso não mede o viés nem garante que um método seja melhor para outras perguntas.</p>
+              </details>
+            </>}
           </div>
         </Panel>
-      )}
-    </div>
-  );
-}
+      </section>
 
-function Formula({ label, expression, value, note }: { label: string; expression: string; value: string; note?: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-hairline pb-2 last:border-0">
-      <div>
-        <div className="text-slate">{label}</div>
-        <code className="font-mono text-[12px] text-muted">{expression}</code>
-      </div>
-      <div className="text-right">
-        <div className="tabular font-medium">{value}</div>
-        {note && <div className="text-[11px] text-muted">{note}</div>}
-      </div>
-    </div>
-  );
-}
-
-/**
- * Sample size for a target margin D, using the current sample as the pilot
- * (Parte II §7 and §10; Parte III §7).
- */
-function SampleSizeHelper({
-  units,
-  result,
-  prepared,
-  confidence,
-  onUse,
-}: {
-  units: Consumer[];
-  result: ReturnType<typeof runOnce>;
-  prepared: ReturnType<typeof prepareSimulation>;
-  confidence: Confianca;
-  onUse: (n: number) => void;
-}) {
-  const isProportion = prepared.variable.kind === "proportion";
-  const [input, setInput] = useState(isProportion ? "2" : "10");
-  const D = Number(input.replace(",", ".")) / (isProportion ? 100 : 1);
-  const N = prepared.N;
-
-  const required = (() => {
-    if (!(D > 0)) return null;
-    if (result.strata) {
-      const m = result.strata.reduce((acc, s) => acc + s.mh, 0);
-      return motor.aes.tamanhoParaMedia({
-        estratos: result.strata.map((s) => ({ Nh: s.Nh, S2h: s.s2 })),
-        a: result.strata.map((s) => s.mh / m),
-        D,
-        confianca: confidence,
-      });
-    }
-    if (isProportion)
-      return motor.aas.tamanhoParaProporcao({ N, p: result.estimate.estimativa, D, confianca: confidence });
-    // A single stratum covering everyone is an AAS: reuse it to get the pilot s².
-    const values = result.sample.map((s) => prepared.variable.value(units[s.unit]));
-    const S2 = motor.aes.estimarMedia([{ Nh: N, valores: values }], confidence).estratos[0].s2;
-    return motor.aas.tamanhoParaMedia({ N, S2, D, confianca: confidence });
-  })();
-
-  return (
-    <div className="rounded-lg border border-line bg-canvas p-3">
-      <div className="text-[12px] font-medium text-slate">Quantos sortear para uma margem de</div>
-      <div className="mt-2 flex items-center gap-2">
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          inputMode="decimal"
-          className="h-8 w-20 rounded-md border border-line bg-white px-2 text-[13px] outline-none focus:border-brand"
-          aria-label="Margem de erro desejada"
-        />
-        <span className="text-[13px] text-slate">{isProportion ? "p.p." : "reais"}</span>
-        <span className="tabular ml-auto text-[15px] font-medium">{required ? `n = ${int(required)}` : "–"}</span>
-      </div>
-      {required && (
-        <button
-          onClick={() => onUse(Math.min(3000, required))}
-          className="mt-2 text-[12px] font-medium text-brand hover:text-brand-strong"
-        >
-          Usar este tamanho{required > 3000 ? " (limite do simulador: 3.000)" : ""}
-        </button>
-      )}
-      <p className="mt-1 text-[11px] leading-snug text-muted">
-        Usa a amostra atual como piloto{result.strata ? " e mantém a mesma alocação entre estratos" : ""}.
-      </p>
+      <section aria-label="Detalhes técnicos da amostra" className="space-y-4">
+        <h2 className="text-[18px] font-medium">Entenda as contas, se quiser aprofundar</h2>
+        <SampleDetails key={JSON.stringify(effective)} units={units} prepared={prepared} result={result}
+          confidence={config.confidence} onUseSize={(n) => update("n", n)} />
+      </section>
     </div>
   );
 }

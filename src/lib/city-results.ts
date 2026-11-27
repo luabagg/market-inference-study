@@ -1,7 +1,7 @@
 import type { DashboardData } from "./analysis";
 import type { BrandShares } from "./consumption";
 import { MIN_PUBLISHED_USERS } from "./consumption";
-import type { ProductId } from "@/mundo/products";
+import type { ProductId } from "@/world/products";
 
 type City = DashboardData["cities"][number];
 

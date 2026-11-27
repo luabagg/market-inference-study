@@ -1,5 +1,5 @@
-import { AGES, EDUCATION, ZONES, type Consumer } from "@/mundo/population";
-import { PRODUCTS, type ProductId, type Tier } from "@/mundo/products";
+import { AGES, EDUCATION, ZONES, type Consumer } from "@/world/population";
+import { PRODUCTS, type ProductId, type Tier } from "@/world/products";
 
 export const MIN_PUBLISHED_USERS = 10;
 export type BrandShares = Record<Tier, number | null>;

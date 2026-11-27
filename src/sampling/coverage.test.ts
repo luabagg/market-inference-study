@@ -1,8 +1,8 @@
 // The app's users are a biased subset of the state. Because both are known
 // here, the bias and how much the Census adjustment removes can be checked.
 import { describe, expect, test } from "vitest";
-import { motor } from "@/estatistica";
-import { getPopulation, getStatePopulation } from "@/mundo/population-data";
+import { engine } from "@/statistics";
+import { getPopulation, getStatePopulation } from "@/world/population-data";
 import { ANALYSIS, STUDY } from "@/sampling/study-plan";
 import { censusShares, coverageBias } from "./coverage";
 import { compareMethods, recommendedDesign } from "./methods";
@@ -24,7 +24,7 @@ describe("coverage bias", () => {
   });
 
   test("the study estimate targets app users and the Census adjustment reduces geographic coverage bias in this scenario", () => {
-    const b = coverageBias(motor, state, frame, STUDY, "premium:cafe", 100, 5);
+    const b = coverageBias(engine, state, frame, STUDY, "premium:cafe", 100, 5);
     expect(Math.abs(b.plain - b.truthFrame)).toBeLessThan(0.005);
     expect(Math.abs(b.corrected - b.truthState)).toBeLessThan(Math.abs(b.plain - b.truthState));
   });
@@ -41,7 +41,7 @@ describe("coverage bias", () => {
     const population = [...biasedFrame, ...biasedFrame.map((user) => ({
       ...user, usesApp: false, listed: { ...user.listed, cafe: { premium: false, popular: false, outra: true } },
     }))];
-    const result = coverageBias(motor, population, biasedFrame, { ...STUDY, sampleSize: biasedFrame.length }, "premium:cafe", 1, 5);
+    const result = coverageBias(engine, population, biasedFrame, { ...STUDY, sampleSize: biasedFrame.length }, "premium:cafe", 1, 5);
     expect(result.truthState).toBe(0.5);
     expect(result.plain).toBeCloseTo(1);
     expect(result.corrected).toBeCloseTo(1);
@@ -50,7 +50,7 @@ describe("coverage bias", () => {
 
 describe("method comparison", () => {
   test("the recommended method minimizes average design error rather than following the configured teaching example", () => {
-    const comparison = compareMethods(motor, frame, STUDY, ANALYSIS.questions, 5, 1);
+    const comparison = compareMethods(engine, frame, STUDY, ANALYSIS.questions, 5, 1);
     const scores = comparison[0].results.map((result, index) => ({
       design: result.design,
       average: comparison.reduce((sum, question) => sum + question.results[index].epa, 0) / comparison.length,

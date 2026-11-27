@@ -1,7 +1,7 @@
-import { ORGANIZATION, PRODUCTS, type ProductId } from "@/mundo/products";
-import { MUNICIPALITIES, REGIONS } from "@/mundo/geography";
-import { ZONES, type Consumer } from "@/mundo/population";
-import { TRACTS } from "@/mundo/setores";
+import { ORGANIZATION, PRODUCTS, type ProductId } from "@/world/products";
+import { MUNICIPALITIES, REGIONS } from "@/world/geography";
+import { ZONES, type Consumer } from "@/world/population";
+import { TRACTS } from "@/world/tracts";
 import { MIN_PUBLISHED_USERS, summarizeCustomerProfiles, summarizeProducts } from "./consumption";
 import { buildDestinationProfiles, buildSourceProfiles } from "./expansion-profiles";
 

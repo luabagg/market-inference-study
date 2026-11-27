@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { combineBrandShares, getCityResults, topCities } from "./city-results";
 import { getDashboardData } from "./analysis";
-import type { ProductId } from "@/mundo/products";
+import type { ProductId } from "@/world/products";
 
 test("combined city rates weight households instead of averaging city percentages", () => {
   const rates = combineBrandShares([

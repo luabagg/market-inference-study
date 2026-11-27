@@ -1,4 +1,4 @@
-import type { Rng } from "@/estatistica";
+import type { Rng } from "@/statistics";
 
 /** mulberry32: small, fast, and deterministic for a given seed. */
 export const seededRng = (seed: number): Rng => {

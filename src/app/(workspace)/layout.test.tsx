@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import WorkspaceLayout from "./layout";
 import SourcesPage from "./fontes/page";
-import ExpansionMethodologyPage from "./avancado/page";
 import CestinhaStudyLayout from "./estudo-cestinha/layout";
 
 const route = vi.hoisted(() => ({ pathname: "/fontes" }));
@@ -10,7 +9,6 @@ vi.mock("next/navigation", () => ({ usePathname: () => route.pathname }));
 
 test.each([
   { path: "/fontes", content: <SourcesPage /> },
-  { path: "/avancado", content: <ExpansionMethodologyPage /> },
   { path: "/estudo-cestinha", content: <CestinhaStudyLayout><p>Conteúdo do estudo</p></CestinhaStudyLayout> },
 ])("$path keeps the shared sidebar and one main content area", ({ path, content }) => {
   route.pathname = path;

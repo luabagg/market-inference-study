@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
-import type { Consumer } from "@/mundo/population";
-import { getStatePopulation } from "@/mundo/population-data";
+import type { Consumer } from "@/world/population";
+import { getStatePopulation } from "@/world/population-data";
 import { buildDestinationProfiles, buildSourceProfiles } from "./expansion-profiles";
 import { projectProfile } from "./expansion";
 import { buildDashboardData } from "./dashboard-data";
-import { MUNICIPALITIES } from "@/mundo/geography";
+import { MUNICIPALITIES } from "@/world/geography";
 
 const household = (overrides: Partial<Consumer> = {}): Consumer => ({
   ...getStatePopulation()[0], zone: "urbana", income: "baixa", age: "25-34",

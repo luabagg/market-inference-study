@@ -2,7 +2,7 @@
 
 import { Bar, BarChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-/** Histogram of estimates from repeated samples, with the true parameter marked. */
+/** Groups repeated estimates into bars and marks the known value of the simulated base. */
 export function RepetitionChart({
   estimates,
   truth,
@@ -40,7 +40,7 @@ export function RepetitionChart({
           contentStyle={{ fontSize: 12, borderRadius: 8, borderColor: "#e3e8ee" }}
         />
         <Bar dataKey="count" fill="#2f6fde" fillOpacity={0.75} isAnimationActive={false} />
-        <ReferenceLine x={truth} stroke="#ff6b35" strokeWidth={2} label={{ value: "valor real", position: "top", fontSize: 11, fill: "#ff6b35" }} />
+        <ReferenceLine x={truth} stroke="#ff6b35" strokeWidth={2} label={{ value: "valor conhecido", position: "top", fontSize: 11, fill: "#ff6b35" }} />
       </BarChart>
     </ResponsiveContainer>
   );

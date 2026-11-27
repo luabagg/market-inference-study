@@ -11,9 +11,9 @@
     "data:dots": "node scripts/build-dots.ts",
     "test": "vitest run",
     "data:stores": "node scripts/build-stores.ts",
-    "data:setores": "node scripts/build-setores.ts",
+    "data:tracts": "node scripts/build-tracts.ts",
     "data:cestinha": "node scripts/build-cestinha.ts",
-    "data:cenario": "node scripts/activate-cestinha.ts"
+    "data:scenario": "node scripts/activate-cestinha.ts"
   },
   "dependencies": {
     "d3-geo": "^3.1.2",

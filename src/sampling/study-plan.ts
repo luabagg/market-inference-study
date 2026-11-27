@@ -2,20 +2,20 @@
  * Configures the academic sampling experiment, method comparison and coverage-bias check.
  * The commercial dashboard and city-expansion scenario do not draw samples from this plan.
  */
-import type { Confianca, RegraAlocacao } from "@/estatistica";
+import type { ConfidenceLevel, AllocationRule } from "@/statistics";
 import type { StratifierId, VariableId } from "@/sampling/variables";
-import type { ProductId } from "@/mundo/products";
+import type { ProductId } from "@/world/products";
 
 export type StudyPlan = {
   title: string;
   targetLabel: string;
   /** Strata are the cross of these two variables, so both work as report breakdowns. */
   strata: [StratifierId, StratifierId];
-  allocation: RegraAlocacao;
+  allocation: AllocationRule;
   /** Variable whose Sh drives a Neyman allocation (in the study, if chosen, and in the method comparison). */
   allocationVariable: VariableId;
   sampleSize: number;
-  confidence: Confianca;
+  confidence: ConfidenceLevel;
   seed: number;
   defaultProduct: ProductId;
 };
