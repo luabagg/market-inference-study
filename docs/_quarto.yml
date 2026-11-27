@@ -1,0 +1,14 @@
+project:
+  type: default
+  output-dir: _output
+
+lang: pt-BR
+
+format:
+  pdf:
+    toc: true
+    number-sections: true
+    documentclass: article
+    papersize: a4
+    geometry: margin=2.5cm
+    colorlinks: true

@@ -46,3 +46,10 @@ next-env.d.ts
 # offline-generated Cestinha snapshots (pnpm data:cestinha)
 /data/generated/
 /public/data/
+
+# Quarto render output
+/relatorio/_output/
+/relatorio/.quarto/
+
+/.quarto/
+**/*.quarto_ipynb
