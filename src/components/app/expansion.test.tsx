@@ -7,7 +7,9 @@ test("expansion suggests research destinations without presenting the projection
   const html = renderToStaticMarkup(<Expansion data={getDashboardData()} />);
   expect(html).toContain("1. Escolha o produto e o perfil");
   expect(html).toContain("Referência consolidada:");
-  expect(html).toContain("Zona × renda × idade");
+  expect(html).toContain("Zona × renda");
+  expect(html).not.toContain("Zona × idade");
+  expect(html).toContain("amostra por conveniência");
   expect(html).not.toContain("Outras marcas");
   expect(html).not.toContain('value="outra"');
   expect(html).not.toContain("Cidade de referência");

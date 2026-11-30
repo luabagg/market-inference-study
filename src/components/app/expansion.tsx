@@ -73,8 +73,11 @@ export function Expansion({ data }: { data: DashboardData }) {
         <details className="mt-4 text-[12px] text-slate">
           <summary className="w-fit cursor-pointer font-medium">Metodologia</summary>
           <p className="mt-3 leading-relaxed">
+            A base do Cestinha é uma amostra por conveniência: entra quem baixou e usa o app, sem sorteio.
+            Por isso as taxas descrevem os usuários, não os moradores, e não têm margem de erro.
+          </p>
+          <p className="mt-3 leading-relaxed">
             Somamos domicílios e ocorrências, inclusive nas cidades com pouca procura, sem fazer média simples das taxas.
-            Essa base não representa automaticamente todos os moradores.
           </p>
           <p role="note" className="mt-3 text-[13px] leading-relaxed text-slate">
             {profile === "zone"
@@ -86,7 +89,7 @@ export function Expansion({ data }: { data: DashboardData }) {
             e entre usuários e não usuários. Preços, concorrência e distribuição não são controlados.
           </p>
           <p className="my-3">Taxas publicadas apenas com pelo menos {MIN_PUBLISHED_USERS} domicílios por grupo. Sem cobertura em um grupo povoado do destino, a cidade não recebe projeção.</p>
-          <p className="mb-3">Idade e escolaridade descrevem o cadastro sintético, não todos os moradores. Renda usa as faixas do gerador; tamanho da família usa 1–2, 3–4 e 5 ou mais pessoas. Perfis mais detalhados não garantem maior precisão.</p>
+          <p className="mb-3">Renda usa as faixas do gerador. Separar por renda não garante maior precisão.</p>
           <ul className="space-y-1">{Object.entries(groups).map(([key, group]) => (
             <li key={key}>{key}: {int(group.users)} domicílios · {group.products[productId][tier] === null ? "Taxa não publicada" : pct(group.products[productId][tier]!)}</li>
           ))}</ul>
@@ -161,7 +164,7 @@ export function Expansion({ data }: { data: DashboardData }) {
                 </div>
                 <div>
                   <dt className="font-medium text-ink">Quem ouvir</dt>
-                  <dd>Domicílios urbanos e rurais, incluindo não usuários do Cestinha. O cadastro do app, sozinho, não representa a cidade.</dd>
+                  <dd>Domicílios urbanos e rurais, incluindo não usuários do Cestinha. O cadastro do app é uma amostra por conveniência e, sozinho, não representa a cidade.</dd>
                 </div>
                 <div>
                   <dt className="font-medium text-ink">Como selecionar</dt>

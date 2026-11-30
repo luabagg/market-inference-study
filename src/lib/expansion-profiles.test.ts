@@ -25,7 +25,7 @@ test("pooled reference weights households, retains zero-interest cities and publ
   expect(buildSourceProfiles(users.slice(0, 5)).zone["Zona urbana"].products.cafe.premium).toBeNull();
 });
 
-test("demographic composition uses joint groups and preserves each census zone total", () => {
+test("income composition only includes observed groups and preserves each census zone total", () => {
   const population = [
     household(),
     household({ income: "alta", age: "60+" }),
@@ -36,8 +36,8 @@ test("demographic composition uses joint groups and preserves each census zone t
     expect(Object.values(groups!).reduce((sum, count) => sum + count, 0)).toBe(114);
     expect(Object.entries(groups!).filter(([key]) => key.startsWith("Zona urbana")).reduce((sum, [, count]) => sum + count, 0)).toBe(101);
   }
-  expect(Object.keys(profiles.incomeAge!)).toHaveLength(3);
-  expect(profiles.incomeAge).not.toHaveProperty("Zona urbana · Renda baixa · 60 anos ou mais");
+  expect(Object.keys(profiles.income!)).toHaveLength(3);
+  expect(profiles.income).not.toHaveProperty("Zona urbana · Renda média");
 });
 
 test("destination profiles use non-users and never their brand outcomes", () => {
