@@ -40,19 +40,19 @@ test("the proposed city study includes non-users and does not invent sample resu
   expect(html).toContain("Não houve sorteio, coleta de respostas nem validação da demanda");
 });
 
-test("the Santa Maria research plan is separate from the selected city's general guidance", () => {
-  const html = renderToStaticMarkup(<Expansion data={getDashboardData()} />);
+test.each([
+  { code: 4314902, city: "Porto Alegre", hasLocalPlan: false },
+  { code: 4316907, city: "Santa Maria", hasLocalPlan: true },
+])("$city shows the same reference budget in its own research panel", ({ code, city, hasLocalPlan }) => {
+  const data = getDashboardData();
+  const html = renderToStaticMarkup(<Expansion data={{ ...data, cities: data.cities.filter((city) => city.code === code) }} />);
   expect(html).not.toMatch(/piloto/i);
-  const [generalGuidance, research] = html.split('id="pesquisa-santa-maria"');
-  expect(generalGuidance).not.toContain("383 entrevistas");
-  expect(generalGuidance).not.toContain("29.710");
-  expect(research).toContain("Café Reserva em Santa Maria");
-  expect(research).toContain("oito regiões administrativas urbanas e a zona rural");
-  expect(research).toContain("383 entrevistas completas");
-  expect(research).toContain("639 domicílios a sortear");
-  expect(research).toContain("±5 p.p. com 95% de confiança para a cidade inteira");
+  const [, research] = html.split('id="pesquisa"');
   const [plan, budget] = research.split("Ver valores");
-  expect(plan).not.toContain("29.710");
+  expect(plan).toContain(`Café Reserva em ${city}`);
+  expect(plan.includes("383 entrevistas completas")).toBe(hasLocalPlan);
+  expect(research.match(/Café Reserva em /g)).toHaveLength(1);
+  expect(budget).toContain(`Orçamento de referência da pesquisa em ${city}`);
   expect(budget).toContain("Valor unitário");
   expect(budget).toContain("3.000");
   expect(budget).toContain("24.640");

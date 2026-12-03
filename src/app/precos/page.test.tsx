@@ -16,7 +16,7 @@ test("pricing shows the monthly subscription and leaves the research price open"
 test("offer actions open the existing demos and distinguish company analyses from individual records", () => {
   const html = renderToStaticMarkup(<PricingPage />);
   expect(html).toContain('href="/app/resultados"');
-  expect(html).toContain('href="/app/expansao#pesquisa-santa-maria"');
+  expect(html).toContain('href="/app/expansao#pesquisa"');
   expect(html).not.toMatch(/piloto/i);
   expect(html).toContain("Cestinha gratuito para famílias");
   expect(html).toContain("não inclui acesso a cadastros ou listas individuais");

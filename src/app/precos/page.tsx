@@ -32,7 +32,7 @@ const OFFERS = [
       "Pesquisa amostral no destino, incluindo não usuários do app.",
       "Relatório com estimativas de interesse, intervalos de confiança e mapa das regiões.",
     ],
-    href: "/app/expansao#pesquisa-santa-maria",
+    href: "/app/expansao#pesquisa",
     action: "Ver plano da pesquisa",
   },
 ];

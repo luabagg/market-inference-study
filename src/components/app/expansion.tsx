@@ -12,9 +12,9 @@ import { ANALYSIS_PERIOD_LABEL } from "@/world/period";
 import { searchCities } from "./city-picker";
 import { Panel, Segmented, Select } from "./ui";
 
-const SANTA_MARIA_RESEARCH_COSTS = [
+const RESEARCH_BUDGET = [
   { item: "Planejamento, questionário, treinamento, análise e relatório", quantity: 1, unitPrice: 3_000 },
-  { item: "Visitas nas oito regiões urbanas", quantity: 616, unitPrice: 40 },
+  { item: "Visitas na área urbana", quantity: 616, unitPrice: 40 },
   { item: "Visitas na zona rural", quantity: 23, unitPrice: 90 },
 ];
 
@@ -151,9 +151,9 @@ export function Expansion({ data }: { data: DashboardData }) {
         </p>}
       </Panel>
 
-      <section className="space-y-4" aria-label="Pesquisa de expansão">
+      {target && <section id="pesquisa" className="scroll-mt-20 space-y-4" aria-label="Pesquisa de expansão">
         <h2 className="text-[18px] font-medium">3. Investigue a cidade escolhida</h2>
-        {target && <Panel title={`${brand} em ${target.name}`} caption="Roteiro geral para o destino selecionado">
+        <Panel title={`${brand} em ${target.name}`} caption="Proposta de pesquisa para a cidade selecionada">
           <p className="text-[13px] text-slate">
             Pesquisar o interesse na marca entre os domicílios urbanos e rurais, com amostragem aleatória estratificada.
           </p>
@@ -175,6 +175,9 @@ export function Expansion({ data }: { data: DashboardData }) {
                 <div>
                   <dt className="font-medium text-ink">Como selecionar</dt>
                   <dd>Amostragem aleatória estratificada, com alocação proporcional e sorteio dentro de cada estrato. As divisões e o tamanho da amostra dependem do município, não dos grupos usados no ranking.</dd>
+                  {target.code === 4316907 && <dd className="mt-2">
+                    Em Santa Maria, o plano prevê sorteio sem reposição no CNEFE em oito regiões administrativas urbanas e na zona rural: 383 entrevistas completas (369 urbanas e 14 rurais), com meta de ±5 p.p. a 95% de confiança para a cidade inteira.
+                  </dd>}
                 </div>
                 <div>
                   <dt className="font-medium text-ink">Antes da coleta</dt>
@@ -182,45 +185,20 @@ export function Expansion({ data }: { data: DashboardData }) {
                 </div>
                 <div>
                   <dt className="font-medium text-ink">Entrega proposta</dt>
-                  <dd>Estimativa de interesse, margem de erro e intervalo de confiança conforme o plano amostral, com as limitações do estudo. Interesse declarado não é garantia de compra.</dd>
+                  <dd>Tabelas com a proporção e o total estimado de domicílios interessados, erros padrão, intervalos de confiança e coeficientes de variação, além de um mapa por região e comparação com a projeção do site. Interesse declarado não é garantia de compra.</dd>
                 </div>
               </dl>
               <p className="text-[12px] text-muted">Esta demonstração apresenta a proposta. Não houve sorteio, coleta de respostas nem validação da demanda no destino.</p>
             </div>
           </details>
-        </Panel>}
-        <div id="pesquisa-santa-maria" className="scroll-mt-20">
-          <Panel title="Pesquisa: Café Reserva em Santa Maria" caption="Serra Azul Alimentos · Proposta ainda não realizada">
-            <p className="text-[14px] leading-relaxed text-slate">
-              Estimar a proporção e o total de domicílios interessados em incluir o Café Reserva na próxima compra.
-              Nas entrevistas presenciais, a pessoa responsável pelas compras vê a mesma oferta: R$ 30 pelo pacote de 500 g (preço hipotético).
-            </p>
-            <dl className="mt-5 grid gap-5 text-[14px] leading-relaxed text-slate md:grid-cols-2">
-              <div>
-                <dt className="font-medium text-ink">Quem ouvir e como sortear</dt>
-                <dd>106.342 domicílios particulares ocupados (Censo 2022), incluindo não usuários do Cestinha. Sorteio aleatório sem reposição no CNEFE, com alocação proporcional em nove estratos: oito regiões administrativas urbanas e a zona rural.</dd>
-              </div>
-              <div>
-                <dt className="font-medium text-ink">Amostra e precisão planejadas</dt>
-                <dd>383 entrevistas completas: 369 na área urbana e 14 na rural. Meta de ±5 p.p. com 95% de confiança para a cidade inteira. As estimativas regionais são menos precisas; a zona rural é apenas descritiva.</dd>
-              </div>
-              <div>
-                <dt className="font-medium text-ink">Visitas previstas</dt>
-                <dd>639 domicílios a sortear (616 urbanos e 23 rurais), supondo 60% de resposta.</dd>
-              </div>
-              <div>
-                <dt className="font-medium text-ink">O que a Serra Azul receberia</dt>
-                <dd>Tabelas com estimativas, erros padrão, intervalos de confiança e coeficientes de variação, mapa por região e comparação com a projeção do site. Interesse declarado não garante compra.</dd>
-              </div>
-            </dl>
             <details className="mt-6 border-t border-line pt-5">
               <summary className="w-fit cursor-pointer rounded-md bg-ink px-4 py-3 text-[14px] font-medium text-white focus-visible:outline-2 focus-visible:outline-brand">
                 Ver valores
               </summary>
-              <p className="mt-4 text-[13px] text-slate">O orçamento inclui todas as visitas previstas, mesmo quando não há resposta.</p>
+              <p className="mt-4 text-[13px] text-slate">Orçamento de referência para 639 visitas, incluindo as que não tiverem resposta. O número de visitas do plano final depende da cidade.</p>
               <div className="mt-3 overflow-x-auto">
                 <table className="tabular w-full min-w-[440px] text-right text-[13px]">
-                  <caption className="sr-only">Orçamento da pesquisa em Santa Maria</caption>
+                  <caption className="sr-only">Orçamento de referência da pesquisa em {target.name}</caption>
                   <thead className="border-b border-line text-muted">
                     <tr>
                       <th scope="col" className="py-2 pr-3 text-left">Item</th>
@@ -230,7 +208,7 @@ export function Expansion({ data }: { data: DashboardData }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {SANTA_MARIA_RESEARCH_COSTS.map((cost) => (
+                    {RESEARCH_BUDGET.map((cost) => (
                       <tr key={cost.item} className="border-b border-hairline">
                         <th scope="row" className="py-2 pr-3 text-left font-medium">{cost.item}</th>
                         <td className="px-3 py-2">{int(cost.quantity)}</td>
@@ -242,15 +220,14 @@ export function Expansion({ data }: { data: DashboardData }) {
                   <tfoot className="font-medium">
                     <tr>
                       <th scope="row" colSpan={3} className="py-3 text-left">Total da pesquisa</th>
-                      <td className="py-3 pl-3">{brl(SANTA_MARIA_RESEARCH_COSTS.reduce((total, cost) => total + cost.quantity * cost.unitPrice, 0))}</td>
+                      <td className="py-3 pl-3">{brl(RESEARCH_BUDGET.reduce((total, cost) => total + cost.quantity * cost.unitPrice, 0))}</td>
                     </tr>
                   </tfoot>
                 </table>
               </div>
             </details>
-          </Panel>
-        </div>
-      </section>
+        </Panel>
+      </section>}
 
     </div>
   );
