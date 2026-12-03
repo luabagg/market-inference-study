@@ -5,7 +5,8 @@ import type { DashboardData } from "@/lib/analysis";
 import { MIN_PUBLISHED_USERS } from "@/lib/consumption";
 import { projectProfile } from "@/lib/expansion";
 import { EXPANSION_PROFILES, type ExpansionProfile } from "@/lib/expansion-profiles";
-import { int, pct } from "@/lib/format";
+import { brl, int, pct } from "@/lib/format";
+import { SANTA_MARIA_PILOT_COST } from "@/lib/santa-maria-pilot";
 import { IBGE_YEARS } from "@/world/geography";
 import { PRODUCTS, productById, type ProductId, type Tier } from "@/world/products";
 import { ANALYSIS_PERIOD_LABEL } from "@/world/period";
@@ -145,9 +146,9 @@ export function Expansion({ data }: { data: DashboardData }) {
         </p>}
       </Panel>
 
-      {target && <section className="space-y-4" aria-label="Pesquisa na cidade selecionada">
+      <section className="space-y-4" aria-label="Pesquisa de expansão">
         <h2 className="text-[18px] font-medium">3. Investigue a cidade escolhida</h2>
-        <Panel title={`${brand} em ${target.name}`} caption={`Referência consolidada · ${EXPANSION_PROFILES[profile]}${profile === "zone" ? "" : " · Perfil simulado"}`}>
+        {target && <Panel title={`${brand} em ${target.name}`} caption="Roteiro geral para o destino selecionado">
           <p className="text-[13px] text-slate">
             Pesquisar o interesse na marca entre os domicílios urbanos e rurais, com amostragem aleatória estratificada.
           </p>
@@ -168,7 +169,7 @@ export function Expansion({ data }: { data: DashboardData }) {
                 </div>
                 <div>
                   <dt className="font-medium text-ink">Como selecionar</dt>
-                  <dd>Amostragem aleatória estratificada por zona urbana e rural, com alocação proporcional e sorteio dentro de cada grupo.</dd>
+                  <dd>Amostragem aleatória estratificada, com alocação proporcional e sorteio dentro de cada estrato. As divisões e o tamanho da amostra dependem do município, não dos grupos usados no ranking.</dd>
                 </div>
                 <div>
                   <dt className="font-medium text-ink">Antes da coleta</dt>
@@ -182,8 +183,34 @@ export function Expansion({ data }: { data: DashboardData }) {
               <p className="text-[12px] text-muted">Esta demonstração apresenta a proposta. Não houve sorteio, coleta de respostas nem validação da demanda no destino.</p>
             </div>
           </details>
-        </Panel>
-      </section>}
+        </Panel>}
+        <div id="piloto-santa-maria" className="scroll-mt-20">
+          <Panel title="Pesquisa-piloto: Café Reserva em Santa Maria" caption="Serra Azul Alimentos · Proposta ainda não realizada">
+            <p className="text-[14px] leading-relaxed text-slate">
+              Estimar a proporção e o total de domicílios interessados em incluir o Café Reserva na próxima compra.
+              Nas entrevistas presenciais, a pessoa responsável pelas compras vê a mesma oferta: R$ 30 pelo pacote de 500 g (preço hipotético).
+            </p>
+            <dl className="mt-5 grid gap-5 text-[14px] leading-relaxed text-slate md:grid-cols-2">
+              <div>
+                <dt className="font-medium text-ink">Quem ouvir e como sortear</dt>
+                <dd>106.342 domicílios particulares ocupados (Censo 2022), incluindo não usuários do Cestinha. Sorteio aleatório sem reposição no CNEFE, com alocação proporcional em nove estratos: oito regiões administrativas urbanas e a zona rural.</dd>
+              </div>
+              <div>
+                <dt className="font-medium text-ink">Amostra e precisão planejadas</dt>
+                <dd>383 entrevistas completas: 369 na área urbana e 14 na rural. Meta de ±5 p.p. com 95% de confiança para a cidade inteira. As estimativas regionais são menos precisas; a zona rural é apenas descritiva.</dd>
+              </div>
+              <div>
+                <dt className="font-medium text-ink">Visitas e custo</dt>
+                <dd>639 domicílios a sortear (616 urbanos e 23 rurais), supondo 60% de resposta. Custo hipotético de {brl(SANTA_MARIA_PILOT_COST)}, incluindo as visitas sem resposta.</dd>
+              </div>
+              <div>
+                <dt className="font-medium text-ink">O que a Serra Azul receberia</dt>
+                <dd>Tabelas com estimativas, erros padrão, intervalos de confiança e coeficientes de variação, mapa por região e comparação com a projeção do site. Interesse declarado não garante compra.</dd>
+              </div>
+            </dl>
+          </Panel>
+        </div>
+      </section>
 
     </div>
   );

@@ -4,6 +4,7 @@ import { HeroMap } from "@/components/landing/hero-map";
 import { Logo } from "@/components/logo";
 import { brl, compact, pct } from "@/lib/format";
 import { getLandingFacts } from "@/lib/landing-facts";
+import { SANTA_MARIA_PILOT_COST } from "@/lib/santa-maria-pilot";
 
 export default function Home() {
   const facts = getLandingFacts();
@@ -103,6 +104,24 @@ export default function Home() {
         </Frame>
       </section>
 
+      <section className="border-b border-line bg-canvas">
+        <Frame className="py-16">
+          <h2 className="text-[30px] leading-[1.15] font-medium tracking-[-0.03em] sm:text-[36px]">Ofertas e preços</h2>
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            <Card title="Acompanhamento" caption="Assinatura mensal · Valor a definir">
+              <p className="text-[14px] leading-relaxed text-slate">Acompanhe onde sua marca aparece nas listas de compras por cidade, categoria e perfil.</p>
+            </Card>
+            <Card title="Estudo de expansão" caption={`Por projeto · ${brl(SANTA_MARIA_PILOT_COST)} no piloto de Santa Maria`}>
+              <p className="text-[14px] leading-relaxed text-slate">Escolha uma cidade para investigar e planeje uma pesquisa com os domicílios do destino.</p>
+            </Card>
+          </div>
+          <p className="mt-4 text-[13px] text-muted">Valor hipotético para o piloto acadêmico. A demonstração é gratuita.</p>
+          <Link href="/precos" className="mt-5 inline-block text-[14px] font-medium text-brand underline underline-offset-4">
+            Ver detalhes das ofertas
+          </Link>
+        </Frame>
+      </section>
+
       {/* CTA */}
       <section id="demo" className="scroll-mt-16">
         <Frame className="flex flex-col items-start justify-between gap-8 py-20 md:flex-row md:items-center">
@@ -147,12 +166,6 @@ function Header() {
           <Link href="/precos" className="hover:text-ink">
             Preços
           </Link>
-          <Link href="/fontes" className="hover:text-ink">
-            Fontes
-          </Link>
-          <a href="#demo" className="hover:text-ink">
-            Demonstração
-          </a>
         </nav>
         <div className="flex items-center gap-2 text-[14px] font-medium">
           <Link href="/precos" className="rounded-md px-3 py-1.5 text-ink/80 hover:text-ink lg:hidden">
