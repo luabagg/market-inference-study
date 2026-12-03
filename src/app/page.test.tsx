@@ -25,7 +25,9 @@ test("the home page presents both offers and retains access to sources and the d
   expect(html).toContain("Ofertas e preços");
   expect(html).toContain("Acompanhamento");
   expect(html).toContain("Estudo de expansão");
-  expect(html).toContain("29.710");
+  expect(html).toContain("R$ 3.000 por mês");
+  expect(html).toContain("Por projeto · Valor a definir");
+  expect(html).not.toContain("29.710");
   expect(html).toContain('href="/fontes"');
   expect(html).toContain('href="/app/mapa"');
 });

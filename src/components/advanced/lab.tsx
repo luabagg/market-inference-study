@@ -188,7 +188,7 @@ export function SamplingLab({ units }: { units: Consumer[] }) {
             {config.design === "aes-igual" && <p>A alocação igual busca o mesmo número de sorteados por grupo, respeitando o tamanho disponível. Isso pode ajudar a observar grupos pequenos, mas não garante menor erro no resultado geral.</p>}
             {config.design === "aes-neyman" && <p>
               Neyman distribui a amostra conforme o tamanho dos grupos e a variação da variável selecionada.
-              Aqui usamos a dispersão conhecida na base simulada. Em uma pesquisa real, seria preciso estimá-la com um piloto ou estudo anterior.
+              Aqui usamos a dispersão conhecida na base simulada. Em uma pesquisa real, seria preciso estimá-la com uma coleta preliminar ou um estudo anterior.
             </p>}
             {config.design === "as" && <p>Sorteamos um início e selecionamos um domicílio a cada {result.systematic?.k} registros na lista ordenada de norte a sul.</p>}
             {v.kind === "proportion" && <p>Exemplo fictício com chances iguais: 24 respostas “sim” em 100 sorteados dão 24%. Quando as chances diferem, precisamos dos pesos para estimar a proporção no cadastro.</p>}

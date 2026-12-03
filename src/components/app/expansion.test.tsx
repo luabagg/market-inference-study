@@ -40,15 +40,22 @@ test("the proposed city study includes non-users and does not invent sample resu
   expect(html).toContain("Não houve sorteio, coleta de respostas nem validação da demanda");
 });
 
-test("the Santa Maria pilot publishes the report's design separately from the selected city's general guidance", () => {
+test("the Santa Maria research plan is separate from the selected city's general guidance", () => {
   const html = renderToStaticMarkup(<Expansion data={getDashboardData()} />);
-  const [generalGuidance, pilot] = html.split('id="piloto-santa-maria"');
+  expect(html).not.toMatch(/piloto/i);
+  const [generalGuidance, research] = html.split('id="pesquisa-santa-maria"');
   expect(generalGuidance).not.toContain("383 entrevistas");
   expect(generalGuidance).not.toContain("29.710");
-  expect(pilot).toContain("Café Reserva em Santa Maria");
-  expect(pilot).toContain("oito regiões administrativas urbanas e a zona rural");
-  expect(pilot).toContain("383 entrevistas completas");
-  expect(pilot).toContain("639 domicílios a sortear");
-  expect(pilot).toContain("±5 p.p. com 95% de confiança para a cidade inteira");
-  expect(pilot).toContain("29.710");
+  expect(research).toContain("Café Reserva em Santa Maria");
+  expect(research).toContain("oito regiões administrativas urbanas e a zona rural");
+  expect(research).toContain("383 entrevistas completas");
+  expect(research).toContain("639 domicílios a sortear");
+  expect(research).toContain("±5 p.p. com 95% de confiança para a cidade inteira");
+  const [plan, budget] = research.split("Ver valores");
+  expect(plan).not.toContain("29.710");
+  expect(budget).toContain("Valor unitário");
+  expect(budget).toContain("3.000");
+  expect(budget).toContain("24.640");
+  expect(budget).toContain("2.070");
+  expect(budget).toContain("29.710");
 });

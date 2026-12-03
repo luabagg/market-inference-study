@@ -6,12 +6,17 @@ import { MIN_PUBLISHED_USERS } from "@/lib/consumption";
 import { projectProfile } from "@/lib/expansion";
 import { EXPANSION_PROFILES, type ExpansionProfile } from "@/lib/expansion-profiles";
 import { brl, int, pct } from "@/lib/format";
-import { SANTA_MARIA_PILOT_COST } from "@/lib/santa-maria-pilot";
 import { IBGE_YEARS } from "@/world/geography";
 import { PRODUCTS, productById, type ProductId, type Tier } from "@/world/products";
 import { ANALYSIS_PERIOD_LABEL } from "@/world/period";
 import { searchCities } from "./city-picker";
 import { Panel, Segmented, Select } from "./ui";
+
+const SANTA_MARIA_RESEARCH_COSTS = [
+  { item: "Planejamento, questionário, treinamento, análise e relatório", quantity: 1, unitPrice: 3_000 },
+  { item: "Visitas nas oito regiões urbanas", quantity: 616, unitPrice: 40 },
+  { item: "Visitas na zona rural", quantity: 23, unitPrice: 90 },
+];
 
 export function Expansion({ data }: { data: DashboardData }) {
   const [productId, setProductId] = useState<ProductId>("cafe");
@@ -184,8 +189,8 @@ export function Expansion({ data }: { data: DashboardData }) {
             </div>
           </details>
         </Panel>}
-        <div id="piloto-santa-maria" className="scroll-mt-20">
-          <Panel title="Pesquisa-piloto: Café Reserva em Santa Maria" caption="Serra Azul Alimentos · Proposta ainda não realizada">
+        <div id="pesquisa-santa-maria" className="scroll-mt-20">
+          <Panel title="Pesquisa: Café Reserva em Santa Maria" caption="Serra Azul Alimentos · Proposta ainda não realizada">
             <p className="text-[14px] leading-relaxed text-slate">
               Estimar a proporção e o total de domicílios interessados em incluir o Café Reserva na próxima compra.
               Nas entrevistas presenciais, a pessoa responsável pelas compras vê a mesma oferta: R$ 30 pelo pacote de 500 g (preço hipotético).
@@ -200,14 +205,49 @@ export function Expansion({ data }: { data: DashboardData }) {
                 <dd>383 entrevistas completas: 369 na área urbana e 14 na rural. Meta de ±5 p.p. com 95% de confiança para a cidade inteira. As estimativas regionais são menos precisas; a zona rural é apenas descritiva.</dd>
               </div>
               <div>
-                <dt className="font-medium text-ink">Visitas e custo</dt>
-                <dd>639 domicílios a sortear (616 urbanos e 23 rurais), supondo 60% de resposta. Custo hipotético de {brl(SANTA_MARIA_PILOT_COST)}, incluindo as visitas sem resposta.</dd>
+                <dt className="font-medium text-ink">Visitas previstas</dt>
+                <dd>639 domicílios a sortear (616 urbanos e 23 rurais), supondo 60% de resposta.</dd>
               </div>
               <div>
                 <dt className="font-medium text-ink">O que a Serra Azul receberia</dt>
                 <dd>Tabelas com estimativas, erros padrão, intervalos de confiança e coeficientes de variação, mapa por região e comparação com a projeção do site. Interesse declarado não garante compra.</dd>
               </div>
             </dl>
+            <details className="mt-6 border-t border-line pt-5">
+              <summary className="w-fit cursor-pointer rounded-md bg-ink px-4 py-3 text-[14px] font-medium text-white focus-visible:outline-2 focus-visible:outline-brand">
+                Ver valores
+              </summary>
+              <p className="mt-4 text-[13px] text-slate">O orçamento inclui todas as visitas previstas, mesmo quando não há resposta.</p>
+              <div className="mt-3 overflow-x-auto">
+                <table className="tabular w-full min-w-[440px] text-right text-[13px]">
+                  <caption className="sr-only">Orçamento da pesquisa em Santa Maria</caption>
+                  <thead className="border-b border-line text-muted">
+                    <tr>
+                      <th scope="col" className="py-2 pr-3 text-left">Item</th>
+                      <th scope="col" className="px-3 py-2">Quantidade</th>
+                      <th scope="col" className="px-3 py-2">Valor unitário</th>
+                      <th scope="col" className="py-2 pl-3">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {SANTA_MARIA_RESEARCH_COSTS.map((cost) => (
+                      <tr key={cost.item} className="border-b border-hairline">
+                        <th scope="row" className="py-2 pr-3 text-left font-medium">{cost.item}</th>
+                        <td className="px-3 py-2">{int(cost.quantity)}</td>
+                        <td className="px-3 py-2">{brl(cost.unitPrice)}</td>
+                        <td className="py-2 pl-3">{brl(cost.quantity * cost.unitPrice)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="font-medium">
+                    <tr>
+                      <th scope="row" colSpan={3} className="py-3 text-left">Total da pesquisa</th>
+                      <td className="py-3 pl-3">{brl(SANTA_MARIA_RESEARCH_COSTS.reduce((total, cost) => total + cost.quantity * cost.unitPrice, 0))}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </details>
           </Panel>
         </div>
       </section>

@@ -4,7 +4,6 @@ import { HeroMap } from "@/components/landing/hero-map";
 import { Logo } from "@/components/logo";
 import { brl, compact, pct } from "@/lib/format";
 import { getLandingFacts } from "@/lib/landing-facts";
-import { SANTA_MARIA_PILOT_COST } from "@/lib/santa-maria-pilot";
 
 export default function Home() {
   const facts = getLandingFacts();
@@ -108,14 +107,13 @@ export default function Home() {
         <Frame className="py-16">
           <h2 className="text-[30px] leading-[1.15] font-medium tracking-[-0.03em] sm:text-[36px]">Ofertas e preços</h2>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
-            <Card title="Acompanhamento" caption="Assinatura mensal · Valor a definir">
+            <Card title="Acompanhamento" caption="R$ 3.000 por mês">
               <p className="text-[14px] leading-relaxed text-slate">Acompanhe onde sua marca aparece nas listas de compras por cidade, categoria e perfil.</p>
             </Card>
-            <Card title="Estudo de expansão" caption={`Por projeto · ${brl(SANTA_MARIA_PILOT_COST)} no piloto de Santa Maria`}>
+            <Card title="Estudo de expansão" caption="Por projeto · Valor a definir">
               <p className="text-[14px] leading-relaxed text-slate">Escolha uma cidade para investigar e planeje uma pesquisa com os domicílios do destino.</p>
             </Card>
           </div>
-          <p className="mt-4 text-[13px] text-muted">Valor hipotético para o piloto acadêmico. A demonstração é gratuita.</p>
           <Link href="/precos" className="mt-5 inline-block text-[14px] font-medium text-brand underline underline-offset-4">
             Ver detalhes das ofertas
           </Link>

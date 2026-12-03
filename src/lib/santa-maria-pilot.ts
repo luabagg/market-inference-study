@@ -1,1 +1,0 @@
-export const SANTA_MARIA_PILOT_COST = 29_710;
