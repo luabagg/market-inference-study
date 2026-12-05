@@ -5,12 +5,18 @@ import type { DashboardData } from "@/lib/analysis";
 import { MIN_PUBLISHED_USERS } from "@/lib/consumption";
 import { projectProfile } from "@/lib/expansion";
 import { EXPANSION_PROFILES, type ExpansionProfile } from "@/lib/expansion-profiles";
-import { int, pct } from "@/lib/format";
+import { brl, int, pct } from "@/lib/format";
 import { IBGE_YEARS } from "@/world/geography";
 import { PRODUCTS, productById, type ProductId, type Tier } from "@/world/products";
 import { ANALYSIS_PERIOD_LABEL } from "@/world/period";
 import { searchCities } from "./city-picker";
 import { Panel, Segmented, Select } from "./ui";
+
+const RESEARCH_BUDGET = [
+  { item: "Planejamento, questionário, treinamento, análise e relatório", quantity: 1, unitPrice: 3_000 },
+  { item: "Visitas na área urbana", quantity: 616, unitPrice: 40 },
+  { item: "Visitas na zona rural", quantity: 23, unitPrice: 90 },
+];
 
 export function Expansion({ data }: { data: DashboardData }) {
   const [productId, setProductId] = useState<ProductId>("cafe");
@@ -73,8 +79,11 @@ export function Expansion({ data }: { data: DashboardData }) {
         <details className="mt-4 text-[12px] text-slate">
           <summary className="w-fit cursor-pointer font-medium">Metodologia</summary>
           <p className="mt-3 leading-relaxed">
+            A base do Cestinha é uma amostra por conveniência: entra quem baixou e usa o app, sem sorteio.
+            Por isso as taxas descrevem os usuários, não os moradores, e não têm margem de erro.
+          </p>
+          <p className="mt-3 leading-relaxed">
             Somamos domicílios e ocorrências, inclusive nas cidades com pouca procura, sem fazer média simples das taxas.
-            Essa base não representa automaticamente todos os moradores.
           </p>
           <p role="note" className="mt-3 text-[13px] leading-relaxed text-slate">
             {profile === "zone"
@@ -86,7 +95,7 @@ export function Expansion({ data }: { data: DashboardData }) {
             e entre usuários e não usuários. Preços, concorrência e distribuição não são controlados.
           </p>
           <p className="my-3">Taxas publicadas apenas com pelo menos {MIN_PUBLISHED_USERS} domicílios por grupo. Sem cobertura em um grupo povoado do destino, a cidade não recebe projeção.</p>
-          <p className="mb-3">Idade e escolaridade descrevem o cadastro sintético, não todos os moradores. Renda usa as faixas do gerador; tamanho da família usa 1–2, 3–4 e 5 ou mais pessoas. Perfis mais detalhados não garantem maior precisão.</p>
+          <p className="mb-3">Renda usa as faixas do gerador. Separar por renda não garante maior precisão.</p>
           <ul className="space-y-1">{Object.entries(groups).map(([key, group]) => (
             <li key={key}>{key}: {int(group.users)} domicílios · {group.products[productId][tier] === null ? "Taxa não publicada" : pct(group.products[productId][tier]!)}</li>
           ))}</ul>
@@ -142,9 +151,9 @@ export function Expansion({ data }: { data: DashboardData }) {
         </p>}
       </Panel>
 
-      {target && <section className="space-y-4" aria-label="Pesquisa na cidade selecionada">
+      {target && <section id="pesquisa" className="scroll-mt-20 space-y-4" aria-label="Pesquisa de expansão">
         <h2 className="text-[18px] font-medium">3. Investigue a cidade escolhida</h2>
-        <Panel title={`${brand} em ${target.name}`} caption={`Referência consolidada · ${EXPANSION_PROFILES[profile]}${profile === "zone" ? "" : " · Perfil simulado"}`}>
+        <Panel title={`${brand} em ${target.name}`} caption="Proposta de pesquisa para a cidade selecionada">
           <p className="text-[13px] text-slate">
             Pesquisar o interesse na marca entre os domicílios urbanos e rurais, com amostragem aleatória estratificada.
           </p>
@@ -161,11 +170,14 @@ export function Expansion({ data }: { data: DashboardData }) {
                 </div>
                 <div>
                   <dt className="font-medium text-ink">Quem ouvir</dt>
-                  <dd>Domicílios urbanos e rurais, incluindo não usuários do Cestinha. O cadastro do app, sozinho, não representa a cidade.</dd>
+                  <dd>Domicílios urbanos e rurais, incluindo não usuários do Cestinha. O cadastro do app é uma amostra por conveniência e, sozinho, não representa a cidade.</dd>
                 </div>
                 <div>
                   <dt className="font-medium text-ink">Como selecionar</dt>
-                  <dd>Amostragem aleatória estratificada por zona urbana e rural, com alocação proporcional e sorteio dentro de cada grupo.</dd>
+                  <dd>Amostragem aleatória estratificada, com alocação proporcional e sorteio dentro de cada estrato. As divisões e o tamanho da amostra dependem do município, não dos grupos usados no ranking.</dd>
+                  {target.code === 4316907 && <dd className="mt-2">
+                    Em Santa Maria, o plano prevê sorteio sem reposição no CNEFE em oito regiões administrativas urbanas e na zona rural: 383 entrevistas completas (369 urbanas e 14 rurais), com meta de ±5 p.p. a 95% de confiança para a cidade inteira.
+                  </dd>}
                 </div>
                 <div>
                   <dt className="font-medium text-ink">Antes da coleta</dt>
@@ -173,12 +185,47 @@ export function Expansion({ data }: { data: DashboardData }) {
                 </div>
                 <div>
                   <dt className="font-medium text-ink">Entrega proposta</dt>
-                  <dd>Estimativa de interesse, margem de erro e intervalo de confiança conforme o plano amostral, com as limitações do estudo. Interesse declarado não é garantia de compra.</dd>
+                  <dd>Tabelas com a proporção e o total estimado de domicílios interessados, erros padrão, intervalos de confiança e coeficientes de variação, além de um mapa por região e comparação com a projeção do site. Interesse declarado não é garantia de compra.</dd>
                 </div>
               </dl>
               <p className="text-[12px] text-muted">Esta demonstração apresenta a proposta. Não houve sorteio, coleta de respostas nem validação da demanda no destino.</p>
             </div>
           </details>
+            <details className="mt-6 border-t border-line pt-5">
+              <summary className="w-fit cursor-pointer rounded-md bg-ink px-4 py-3 text-[14px] font-medium text-white focus-visible:outline-2 focus-visible:outline-brand">
+                Ver valores
+              </summary>
+              <p className="mt-4 text-[13px] text-slate">Orçamento de referência para 639 visitas, incluindo as que não tiverem resposta. O número de visitas do plano final depende da cidade.</p>
+              <div className="mt-3 overflow-x-auto">
+                <table className="tabular w-full min-w-[440px] text-right text-[13px]">
+                  <caption className="sr-only">Orçamento de referência da pesquisa em {target.name}</caption>
+                  <thead className="border-b border-line text-muted">
+                    <tr>
+                      <th scope="col" className="py-2 pr-3 text-left">Item</th>
+                      <th scope="col" className="px-3 py-2">Quantidade</th>
+                      <th scope="col" className="px-3 py-2">Valor unitário</th>
+                      <th scope="col" className="py-2 pl-3">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {RESEARCH_BUDGET.map((cost) => (
+                      <tr key={cost.item} className="border-b border-hairline">
+                        <th scope="row" className="py-2 pr-3 text-left font-medium">{cost.item}</th>
+                        <td className="px-3 py-2">{int(cost.quantity)}</td>
+                        <td className="px-3 py-2">{brl(cost.unitPrice)}</td>
+                        <td className="py-2 pl-3">{brl(cost.quantity * cost.unitPrice)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="font-medium">
+                    <tr>
+                      <th scope="row" colSpan={3} className="py-3 text-left">Total da pesquisa</th>
+                      <td className="py-3 pl-3">{brl(RESEARCH_BUDGET.reduce((total, cost) => total + cost.quantity * cost.unitPrice, 0))}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </details>
         </Panel>
       </section>}
 

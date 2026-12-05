@@ -1,28 +1,15 @@
-import { AGES, EDUCATION, INCOME_BANDS, ZONES, type Consumer } from "@/world/population";
+import { INCOME_BANDS, ZONES, type Consumer } from "@/world/population";
 import { summarizeProducts } from "./consumption";
 
 export const EXPANSION_PROFILES = {
   zone: "Zona urbana e rural",
   income: "Zona × renda",
-  age: "Zona × idade",
-  education: "Zona × escolaridade",
-  household: "Zona × tamanho da família",
-  incomeAge: "Zona × renda × idade",
 } as const;
 
 export type ExpansionProfile = keyof typeof EXPANSION_PROFILES;
 
-function profileKey(user: Consumer, profile: ExpansionProfile) {
-  const zone = ZONES[user.zone];
-  switch (profile) {
-    case "zone": return zone;
-    case "income": return `${zone} · ${INCOME_BANDS[user.income]}`;
-    case "age": return `${zone} · ${AGES[user.age]}`;
-    case "education": return `${zone} · ${EDUCATION[user.education]}`;
-    case "household": return `${zone} · ${user.household <= 2 ? "1–2 pessoas" : user.household <= 4 ? "3–4 pessoas" : "5+ pessoas"}`;
-    case "incomeAge": return `${zone} · ${INCOME_BANDS[user.income]} · ${AGES[user.age]}`;
-  }
-}
+const profileKey = (user: Consumer, profile: ExpansionProfile) =>
+  profile === "zone" ? ZONES[user.zone] : `${ZONES[user.zone]} · ${INCOME_BANDS[user.income]}`;
 
 export function buildSourceProfiles(users: Consumer[]) {
   return Object.fromEntries(Object.keys(EXPANSION_PROFILES).map((profile) => {

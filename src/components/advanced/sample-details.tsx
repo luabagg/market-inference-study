@@ -101,7 +101,7 @@ export function SampleDetails({ units, prepared, result, confidence, onUseSize }
       </details>}
 
       <details className="rounded-xl border border-line bg-white p-5 text-[13px]">
-        <summary className="w-fit cursor-pointer font-medium">Planejar o tamanho da amostra com um piloto</summary>
+        <summary className="w-fit cursor-pointer font-medium">Planejar o tamanho da amostra com dados preliminares</summary>
         <div className="mt-4">
           <SampleSizeHelper units={units} result={result} prepared={prepared} confidence={confidence} onUse={onUseSize} />
         </div>
@@ -146,7 +146,7 @@ function SampleSizeHelper({ units, result, prepared, confidence, onUse }: {
           className="h-9 w-24 rounded-md border border-line px-3 outline-none focus:border-brand" />
         <span>{isProportion ? "pontos percentuais" : "reais"}</span>
       </label>
-      <p>Usa a amostra atual como piloto{result.strata ? " e mantém suas proporções de alocação entre estratos" : ""}. É um planejamento aproximado, não garantia da margem na próxima amostra.</p>
+      <p>Usa a amostra atual como referência{result.strata ? " e mantém suas proporções de alocação entre estratos" : ""}. É um planejamento aproximado, não garantia da margem na próxima amostra.</p>
       {result.systematic && <p>Para a sistemática, este cálculo usa a aproximação da AAS; não corrige a ordenação nem o corte de registros.</p>}
       {required !== null && Number.isFinite(required) && required > 0 && <>
         <p className="font-medium text-ink">Tamanho calculado: {int(required)} domicílios.</p>
