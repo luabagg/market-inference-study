@@ -8,7 +8,11 @@ author:
 date: last-modified
 date-format: "DD/MM/YYYY"
 abstract: |
-  *falta escrever o resumo ou podemos apenas ignorar*.
+  Planejamos uma pesquisa por amostragem para a Serra Azul Alimentos (empresa fictícia),
+  que avalia levar o Café Reserva para Santa Maria (RS). A pesquisa estima a proporção e
+  o número de domicílios interessados no produto, com amostragem estratificada pelas oito
+  regiões administrativas urbanas da cidade e pela zona rural, com alocação proporcional, em 383 entrevistas presenciais, com margem de
+  erro de 5 pontos percentuais e 95% de confiança.
 ---
 
 
@@ -17,26 +21,42 @@ abstract: |
 A Fração ajuda empresas do varejo alimentar a decidir para onde expandir um produto. O
 site da Fração usa as listas de compras do app Cestinha para comparar o comportamento
 dos clientes do produto nas cidades onde ele já é vendido com o perfil das cidades onde
-ainda não é, e sugere uma cidade de destino. Essa sugestão é apenas uma hipótese: ela
-supõe que famílias parecidas se comportam da mesma forma em cidades diferentes e não
-ouve ninguém no destino. A pesquisa por amostragem descrita aqui é o passo seguinte,
+ainda não é, e sugere uma cidade de destino. Essa sugestão é apenas uma hipótese. Ela
+divide os domicílios em grupos de perfil, como zona urbana ou rural, faixa de renda e
+idade, e supõe que domicílios do mesmo grupo se comportam da mesma forma em cidades
+diferentes. Além disso, os usuários do app não formam uma amostra probabilística da
+população: quem instala o app escolhe fazê-lo, como numa amostra por conveniência, e
+pode planejar e gastar de forma diferente de quem não usa. Por isso a sugestão não
+permite estimar o interesse no destino, e ninguém de lá é ouvido. A pesquisa por amostragem descrita aqui é o passo seguinte,
 que verifica a hipótese na cidade escolhida.
 
-Todos os dados exibidos no site são simulados e servem apenas para demonstração. Os
-números de domicílios usados neste planejamento vêm do Censo Demográfico 2022 do IBGE.
+O app Cestinha também é fictício: tanto ele quanto os dados exibidos no site são
+simulados e servem apenas para demonstração.^[O site está em
+<https://market-inference-study.vercel.app> e o código em
+<https://github.com/luabagg/market-inference-study>.] Os números de domicílios usados
+neste planejamento vêm do Censo Demográfico 2022 do IBGE.
 
-Como caso de exemplo, consideramos a Serra Azul Alimentos (empresa fictícia), que vende
+O site permite escolher qualquer produto ou marca acompanhado pelo app. Como caso de
+exemplo, consideramos a Serra Azul Alimentos (empresa fictícia), que vende
 o Café Reserva na região de Caxias do Sul e avalia levá-lo para Santa Maria, maior cidade
 da região central do estado, escolhida como destino dentro da região intermediária de
 Santa Maria.
+
+A região geográfica intermediária é a divisão regional oficial do IBGE, criada em 2017
+para substituir as antigas mesorregiões. Cada região intermediária reúne municípios
+ligados a uma cidade-polo, para onde a população se desloca em busca de comércio,
+saúde, educação e outros serviços. A Região Geográfica Intermediária de Santa Maria
+reúne 40 municípios do centro do Rio Grande do Sul, com 729.238 habitantes no Censo
+2022, e tem Santa Maria como polo, com 271.735 habitantes, cerca de 37% do total. Por
+isso escolhemos Santa Maria como a cidade de destino dentro dessa região.
 
 # Objetivos da pesquisa
 
 O objetivo é estimar a proporção de domicílios de Santa Maria interessados em comprar o
 Café Reserva, com margem de erro conhecida, e o número total de domicílios interessados
 na cidade. Como objetivos complementares, queremos estimar o consumo de café dos
-domicílios e o tipo de loja onde costumam comprar, e comparar o interesse entre a zona
-urbana e a rural.
+domicílios e o tipo de loja onde costumam comprar, e comparar o interesse entre as
+regiões da cidade, para indicar onde vale a pena começar a distribuir o produto.
 
 # Variáveis e parâmetros
 
@@ -46,10 +66,11 @@ Para cada domicílio sorteado, coletamos as variáveis abaixo.
 |---|---|---|
 | Tem interesse em incluir o Café Reserva na próxima compra | $y_i \in \{0,1\}$ | binária |
 | Compraria o Café Reserva pelo preço apresentado | $v_i \in \{0,1\}$ | binária |
-| Quantidade de café comprada por mês (kg) | $q_i$ | contínua |
+| Pacotes de 500 g de café comprados por mês | $q_i$ | discreta |
 | Compra café principalmente em supermercado | $s_i \in \{0,1\}$ | binária |
 | Usa o app Cestinha | $u_i \in \{0,1\}$ | binária |
-| Zona do domicílio (urbana ou rural) | $h$ | estratificadora |
+| Bairro do domicílio | $b_i$ | categórica |
+| Região administrativa urbana ou zona rural | $h$ | estratificadora |
 
 Sendo $N$ o número de domicílios da cidade, os parâmetros de interesse são a proporção
 de domicílios interessados e o total de domicílios interessados,
@@ -60,28 +81,33 @@ $$
 
 e, da mesma forma, a proporção que compraria pelo preço apresentado ($P_V$), o consumo
 médio de café por domicílio ($\bar{Q}$), a proporção que compra em supermercado ($P_S$) e
-a proporção de usuários do Cestinha ($P_U$). Os mesmos parâmetros são estimados em cada
-zona.
+a proporção de usuários do Cestinha ($P_U$). A proporção de interessados também é
+estimada em cada estrato, isto é, em cada região da cidade, com precisão menor que a
+da estimativa para a cidade toda.
 
-Com $H = 2$ estratos, $W_h = N_h/N$ e $m_h$ domicílios sorteados no estrato $h$, usamos os
+Com $H = 9$ estratos, $W_h = N_h/N$ e $n_h$ domicílios sorteados no estrato $h$, usamos os
 estimadores da amostragem estratificada:
 
 $$
-\hat{p}_{st} = \sum_{h=1}^{H} W_h\,\hat{p}_h,
+\hat{p}_{\text{AES}} = \sum_{h=1}^{H} W_h\,\hat{p}_h,
 \qquad
-\widehat{V}(\hat{p}_{st}) = \sum_{h=1}^{H} W_h^2\left(1 - \frac{m_h}{N_h}\right)\frac{\hat{p}_h(1-\hat{p}_h)}{m_h - 1},
+\widehat{V}_{\text{AES}}(\hat{p}_{\text{AES}}) = \sum_{h=1}^{H} W_h^2\left(\frac{1}{n_h} - \frac{1}{N_h}\right)\widehat{S}^2_{h,y},
 \qquad
-IC_{95\%} = \hat{p}_{st} \pm 1{,}96\sqrt{\widehat{V}(\hat{p}_{st})},
+\widehat{S}^2_{h,y} = \frac{n_h\,\hat{p}_h(1-\hat{p}_h)}{n_h - 1},
 $$
 
-com $\widehat{Y} = N\hat{p}_{st}$ para o total. Para o consumo médio, $\bar{q}_{st} = \sum_h W_h \bar{q}_h$,
-com $s_h^2$ no lugar de $\hat{p}_h(1-\hat{p}_h)\,m_h/(m_h-1)$.
+$$
+IC_{\text{AES}}(P;\,0{,}95) = \hat{p}_{\text{AES}} \mp z_{\alpha/2}\sqrt{\widehat{V}_{\text{AES}}(\hat{p}_{\text{AES}})},
+$$
+
+com $z_{\alpha/2} = 1{,}96$ e $\widehat{Y}_{\text{AES}} = N\hat{p}_{\text{AES}}$ para o total. Para o consumo médio, $\bar{q}_{\text{AES}} = \sum_h W_h \bar{q}_h$,
+com $\widehat{S}^2_{h,y}$ igual à variância amostral de $q$ no estrato $h$.
 
 # População-alvo
 
 A população-alvo são todos os domicílios particulares ocupados de Santa Maria, usuários
 ou não do Cestinha. Segundo o Censo 2022, são $N = 106\,342$ domicílios, dos quais
-$N_1 = 102\,580$ (96,5%) estão em setores urbanos e $N_2 = 3\,762$ (3,5%) em setores rurais.
+$102\,580$ (96,5%) estão em setores urbanos e $3\,762$ (3,5%) em setores rurais.
 A unidade de amostragem é o domicílio e a informante é a pessoa responsável pelas
 compras de mercado.
 
@@ -90,23 +116,27 @@ O cadastro de seleção será o Cadastro Nacional de Endereços para Fins Estat�
 Ele lista os endereços com a espécie (domicílio particular, domicílio coletivo,
 estabelecimento etc.), o que permite filtrar os domicílios particulares. A situação
 urbana ou rural de cada endereço é obtida pelo setor censitário em que ele está, segundo
-a classificação dos setores do Censo 2022, e o sorteio é feito dentro de cada estrato.
+a classificação dos setores do Censo 2022. Os endereços urbanos são classificados pelo
+bairro e agrupados nas oito regiões administrativas da cidade, e o sorteio é feito
+dentro de cada estrato.
 
 # Questionário
 
 A entrevista é presencial, no domicílio sorteado, com a pessoa responsável pelas
-compras, após o consentimento conforme a LGPD. O entrevistador apresenta o Café Reserva
-sempre da mesma forma, com a embalagem, o preço e as condições de oferta.
+compras, após o consentimento conforme a LGPD. O entrevistador confirma o bairro do
+domicílio e apresenta o
+Café Reserva sempre da mesma forma, com a embalagem, o preço de R\$ 30 o pacote de 500 g
+(valor hipotético) e as condições de oferta.
 
 1. Quantas pessoas moram no domicílio, incluindo você? (1; 2; 3; 4; 5 ou mais)
 2. Alguém do domicílio costuma tomar café? (Sim; não)
-3. Quanto café o domicílio compra por mês, aproximadamente? (Menos de 500 g; 500 g a
-   1 kg; 1 a 2 kg; mais de 2 kg)
+3. Quantos pacotes de 500 g de café o domicílio compra por mês, aproximadamente?
+   (Nenhum; 1; 2; 3; 4 ou mais)
 4. Onde costuma comprar café? (Supermercado; atacarejo; mercadinho; outro)
 5. Qual marca de café costuma comprar? (Aberta)
 6. Depois de conhecer o Café Reserva, você teria interesse em incluí-lo na sua próxima
    compra? (Com certeza; provavelmente; talvez; provavelmente não; certamente não)
-7. Você compraria o Café Reserva pelo preço apresentado? (Sim; não)
+7. Você compraria o Café Reserva por R\$ 30 o pacote de 500 g? (Sim; não)
 8. Você usa o app Cestinha para planejar suas compras? (Sim; não; não conheço)
 9. Em qual faixa fica a renda mensal do domicílio? (Faixas em salários mínimos;
    prefiro não responder)
@@ -116,18 +146,23 @@ pergunta 6.
 
 # Tamanho da amostra e plano amostral
 
-Usamos amostragem estratificada por zona, urbana e rural, com alocação proporcional. Em
-cada zona sorteamos uma amostra aleatória simples sem reposição de domicílios do
-cadastro, de tamanho
+Usamos amostragem estratificada com $H = 9$ estratos: as oito regiões administrativas
+da área urbana de Santa Maria (Centro, Centro-Leste, Centro-Oeste, Leste, Norte,
+Nordeste, Oeste e Sul), que reúnem os 41 bairros urbanos, e a zona rural, que reúne os
+nove distritos rurais. Em cada estrato sorteamos uma amostra aleatória simples sem
+reposição de domicílios do cadastro, com alocação proporcional:
 
 $$
-m_h = m\,\frac{N_h}{N}.
+n_h = n\,\frac{N_h}{N} = n\,W_h, \qquad h = 1, \dots, H.
 $$
 
-Optamos pela amostragem aleatória estratificada por situação do domicílio, urbana e
-rural, porque os dois grupos tendem a diferir em renda, acesso ao varejo e hábitos de
-consumo. A estratificação garante que as duas zonas estejam representadas e reduz a
-variância do estimador em relação à amostragem aleatória simples. A alocação
+Optamos pela amostragem aleatória estratificada por região da cidade porque as regiões
+tendem a diferir em renda, acesso ao varejo e hábitos de consumo, e porque a Serra Azul
+quer saber em qual delas começar a vender. A estratificação garante que todas as regiões
+e a zona rural estejam representadas e reduz a variância do estimador em relação à
+amostragem aleatória simples. Não estratificamos bairro a bairro porque, com 41 bairros
+urbanos, cada um receberia poucas entrevistas; as regiões administrativas agrupam
+bairros vizinhos e mantêm um número de entrevistas útil em cada estrato. A alocação
 proporcional mantém a amostra autoponderada, o que simplifica a estimação da proporção
 de interessados para a cidade.
 
@@ -135,45 +170,57 @@ O tamanho foi calculado para a proporção de interessados, com 95% de confianç
 de erro de 5 pontos percentuais e $p = 0{,}5$:
 
 $$
-n = \frac{N\,z^2\,p(1-p)}{(N-1)\,D^2 + z^2\,p(1-p)}
+n = \frac{N\,z_{\alpha/2}^2\,p(1-p)}{(N-1)\,D^2 + z_{\alpha/2}^2\,p(1-p)}
   = \frac{106\,342 \times 1{,}96^2 \times 0{,}25}{106\,341 \times 0{,}05^2 + 1{,}96^2 \times 0{,}25}
   \approx 382{,}8,
 $$
 
-e adotamos $m = 383$ domicílios, sendo $m_1 = 369$ na zona urbana e $m_2 = 14$ na zona
-rural. Com uma amostra rural tão pequena, as estimativas por zona servem apenas para
-descrição, e as conclusões da pesquisa se referem à cidade como um todo.
+e adotamos $n = 383$ domicílios. Como a estratificação proporcional não aumenta a
+variância em relação à amostragem aleatória simples, esse tamanho garante pelo menos
+a precisão desejada para a cidade.
+
+Segundo o Censo 2022, a área urbana tem $102\,580$ domicílios (96,5%) e a zona rural
+$3\,762$ (3,5%). Assim, a zona rural recebe $383 \times 3\,762 / 106\,342 \approx 14$
+entrevistas e as oito regiões urbanas recebem juntas 369, divididas em proporção ao
+número de domicílios de cada uma, que é contado no CNEFE ao montar o cadastro. Em média,
+cada região urbana recebe cerca de 46 entrevistas, o que dá uma margem de erro de até
+$1{,}96\sqrt{0{,}25/46} \approx 14$ pontos percentuais por região. Por isso a comparação
+entre regiões serve para indicar onde começar, e as conclusões com margem de 5 pontos
+se referem à cidade como um todo. A zona rural, com 14 entrevistas, é apenas descritiva.
 
 Supondo uma taxa de resposta de 60%, sorteamos $383 / 0{,}6 \approx 639$ domicílios,
-mantendo a mesma proporção entre as zonas: 616 na zona urbana e 23 na zona rural, para
+na mesma proporção entre os estratos: 616 na área urbana e 23 na zona rural, para
 obter as 383 entrevistas completas.
 
 # Custo de amostragem
 
 Como a entrevista na zona rural exige deslocamentos maiores, o custo por visita é
-diferente em cada zona. Cada domicílio sorteado recebe uma visita, que é paga mesmo
+diferente entre a área urbana e a rural. Cada domicílio sorteado recebe uma visita, que é paga mesmo
 quando não há resposta, e por isso o custo considera os 639 domicílios sorteados:
 
 $$
-C = c_0 + c_1 n_1 + c_2 n_2 = 3\,000 + 40 \times 616 + 90 \times 23 = 29\,710,
+C = c_0 + \sum_{h=1}^{H} n_h^{*} c_h = 3\,000 + 40 \times 616 + 90 \times 23 = 29\,710,
 $$
 
 em que $c_0 = \text{R\$}\ 3\,000$ é o custo fixo (planejamento, questionário, treinamento,
-análise e relatório) e $c_1 = \text{R\$}\ 40$ e $c_2 = \text{R\$}\ 90$ são os custos por visita
-nas zonas urbana e rural. Os valores são hipotéticos.
+análise e relatório), $n_h^{*}$ é o número de domicílios sorteados no estrato $h$ e
+$c_h$ é o custo por visita, de $\text{R\$}\ 40$ nas oito regiões urbanas e
+$\text{R\$}\ 90$ na zona rural. Os valores são hipotéticos.
 
 | Item | Tipo | Quantidade | Valor unitário | Total |
 |---|---|---|---|---|
 | Custo fixo | fixo | 1 | R\$ 3.000 | R\$ 3.000 |
-| Visitas na zona urbana | variável | 616 | R\$ 40 | R\$ 24.640 |
+| Visitas na área urbana (8 regiões) | variável | 616 | R\$ 40 | R\$ 24.640 |
 | Visitas na zona rural | variável | 23 | R\$ 90 | R\$ 2.070 |
 | Total | | | | R\$ 29.710 |
 
 # Resultados entregues
 
 A Serra Azul recebe uma tabela com a estimativa, o erro padrão, o intervalo de 95% de
-confiança e o coeficiente de variação de cada indicador, para a cidade e para cada zona,
-além do número estimado de domicílios interessados. O relatório compara esse número
+confiança e o coeficiente de variação de cada indicador, para a cidade e para cada
+região, além do número estimado de domicílios interessados. A comparação entre as
+regiões, com um mapa dos bairros, indica onde começar a distribuição. O relatório
+compara o número de interessados
 com a projeção feita pelo site e indica se a pesquisa confirma ou não a hipótese de
 expansão. O interesse declarado não garante a compra, e essa limitação é explicada ao
 cliente.
@@ -181,7 +228,8 @@ cliente.
 | Indicador | Recorte | Estimativa | EP | IC 95% | CV |
 |---|---|---|---|---|---|
 | Interesse no Café Reserva (%) | Santa Maria | | | | |
-| Interesse no Café Reserva (%) | Zona urbana | | | | |
-| Interesse no Café Reserva (%) | Zona rural | | | | |
+| Interesse no Café Reserva (%) | Região Centro | | | | |
+| Interesse no Café Reserva (%) | Região Leste | | | | |
+| Interesse no Café Reserva (%) | (demais regiões e zona rural) | | | | |
 | Domicílios interessados | Santa Maria | | | | |
-| Consumo de café (kg/mês) | Santa Maria | | | | |
+| Consumo de café (pacotes/mês) | Santa Maria | | | | |
